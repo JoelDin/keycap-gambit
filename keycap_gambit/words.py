@@ -130,6 +130,28 @@ leggere guardare pensare volere potere sapere avere fare dire venire uscire
 entrare aprire chiudere vincere perdere giocare cercare trovare chiamare
 portare lasciare seguire tornare passare cambiare finire rumore voce suono
 """,
+    "gl": """
+casa can gato mesa cadeira auga lume terra aire luz noite sol mar monte
+campo cidade vila porta fiestra libro papel tecla xogo carta man dedo
+cabeza ollo boca nariz pelo verde vermello azul negro branco gris amarelo
+grande pequeno longo curto alto baixo novo vello bo malo feliz triste lento
+forte suave tempo mundo vida amigo nai pai fillo nome traballo escola comida
+cea pan leite queixo froita laranxa tomate cebola carne polo peixe arroz
+sopa vaso prato culler garfo coitelo coche tren barco viaxe mapa norte sur
+leste oeste inverno primavera nube chuvia neve vento flor folla rama pedra
+area praia illa bosque lago ponte torre castelo rei cabalo ouro prata ferro
+madeira vidro baile festa agasallo sorpresa xoguete pelota equipo partido
+punto sorte prezo tenda mercado banco conta letra palabra frase idioma
+historia conto poema verso tinta cor forma lado metade todo nada algo
+sempre nunca hoxe onte logo antes preto lonxe dentro fora arriba abaixo
+falar comer beber durmir correr saltar nadar cantar escribir ler mirar
+pensar querer poder saber ter facer dicir vir entrar subir baixar abrir
+pechar perder xogar buscar atopar chamar levar traer deixar seguir volver
+pasar mover cambiar empezar rematar voz son nota piano guitarra tambor disco
+radio chave chan teito parede cama sombra espello reloxo caixa bolsa camisa
+zapato gorro abrigo neno nena xente lingua camisola bolboreta lareira
+orballo onda
+""",
 }
 
 ACCENTED: dict[str, str] = {
@@ -152,6 +174,14 @@ lição avião limão órgão véu céu chapéu herói pé só três português
 été école élève fenêtre forêt tête être même très près après déjà où là
 à garçon français leçon façon noël naïf château hôpital hôtel île fête bête
 crème père mère frère pâte bébé café télé caméra numéro problème système
+""",
+    "gl": """
+lúa rúa pé irmán mazá camiño raíña diñeiro gañar saír ruído páxaro verán
+canción árbore música número liña corazón xardín fácil difícil rápido
+último próximo teléfono película páxina máquina mércores sábado médico
+océano camión avión limón balcón razón acción nación rexión montaña mañá
+soño deseño compañeiro tamén está aquí alí aínda economía enerxía alegría
+policía día río tío frío país baúl café sofá menú bebé morriña
 """,
     "de": """
 über für schön grün müde früh tür bär mädchen äpfel käse öl größe straße
@@ -180,7 +210,7 @@ true false :: -> %d $var @app a_b ~/dir *ptr x^2 git push sudo rm -rf main()
 
 NONSENSE = "asdf jkl qwerty miau zzz hjkl ghgh prrr asdfgh xkcd".split()
 
-LANGS_TYPING = ["es", "en", "pt", "fr", "de", "it"]
+LANGS_TYPING = ["es", "en", "pt", "fr", "de", "it", "gl"]
 
 
 def _split(block: str) -> list[str]:

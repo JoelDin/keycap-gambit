@@ -257,6 +257,14 @@ class I18nTests(unittest.TestCase):
         for k in keys:
             self.assertIn(k, S, k)
 
+    def test_galician_is_complete(self):
+        from keycap_gambit.i18n_gl import GL
+        for key in S:
+            self.assertIn(key, GL, key)
+        set_lang("gl")
+        self.assertEqual(t("menu.new"), "Partida nova")
+        set_lang("es")
+
     def test_format(self):
         set_lang("en")
         self.assertEqual(t("shop.reroll", n=3), "Reroll $3")

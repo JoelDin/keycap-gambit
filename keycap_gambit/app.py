@@ -222,7 +222,7 @@ class LangPickScreen(Screen):
     def draw(self, win, now):
         h, w = win.getmaxyx()
         ui.draw_logo(win, 3, now * 2)
-        center(win, 7, "Elige tu idioma · Choose your language · Escolha · Choisis", A("accent"))
+        center(win, 7, "Elige tu idioma · Choose your language · Escolha · Choisis · Escolle", A("accent"))
         self.menu.draw(win, 10, {c: NATIVE_NAMES[c] for c in UI_LANGS}, 24)
 
 

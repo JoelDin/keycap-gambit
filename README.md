@@ -31,7 +31,7 @@ La única forma de llegar al ante 8 es **escribir mejor**: más rápido, sin fal
 - ☠️ **15 ciegas jefe**: escribir en inglés, poner tildes, leer palabras al revés, niebla, un solo error y fuera...
 - 🧰 **16 accesorios de escritorio**: tazas de café, lámparas RGB, un gato que se sube al teclado...
 - 🎵 **Música y sonidos sintetizados en tiempo real**, sin un solo archivo de audio.
-- 🌍 **Interfaz en 4 idiomas** y **6 idiomas para escribir**.
+- 🌍 **Interfaz en 5 idiomas** (gallego incluido) y **7 idiomas para escribir**.
 - 📦 **Cero dependencias**: solo Python y una terminal.
 
 ## 🚀 Jugar en 30 segundos
@@ -153,8 +153,8 @@ efectos, no la música. Sin reproductor (por ejemplo en Windows) también se pue
 
 ## 🌍 Idiomas
 
-- **Interfaz:** español, English, português, français.
-- **Para escribir:** español, inglés, portugués, francés, alemán e italiano. Se elige en **Opciones**, por separado de la interfaz.
+- **Interfaz:** español, English, português, français, galego.
+- **Para escribir:** español, inglés, portugués, francés, alemán, italiano y gallego. Se elige en **Opciones**, por separado de la interfaz.
 
 ## ⌨️ Controles
 
@@ -168,7 +168,7 @@ efectos, no la música. Sin reproductor (por ejemplo en Windows) también se pue
 | `Esc` | pausa (ver jugadas, ver teclado, opciones) |
 | `←` `→` `↑` `↓` | moverse por menús y tienda |
 
-Opciones de línea de comandos: `--mute`, `--lang es|en|pt|fr`, `--seed N` (para repetir una partida)
+Opciones de línea de comandos: `--mute`, `--lang es|en|pt|fr|gl`, `--seed N` (para repetir una partida)
 y `--unlock-all`.
 
 ## 🛠️ Desarrollo
@@ -208,8 +208,8 @@ pipx install git+https://github.com/JoelDin/keycap-gambit
 keycap-gambit --lang en
 ```
 
-It has no dependencies, procedurally synthesised switch sounds and music, an interface in 4
-languages and typing in 6. The only way to beat ante 8 is to actually get better at typing.
+It has no dependencies, procedurally synthesised switch sounds and music, an interface in 5
+languages and typing in 7. The only way to beat ante 8 is to actually get better at typing.
 **Go beat your best wpm.** ⌨️
 
 ---

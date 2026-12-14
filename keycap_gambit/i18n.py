@@ -1,17 +1,19 @@
-"""Interface translations. Each entry is (es, en, pt, fr)."""
+"""Interface translations. Each entry is (es, en, pt, fr); Galician comes from i18n_gl."""
 
 from __future__ import annotations
 
-UI_LANGS = ["es", "en", "pt", "fr"]
+from .i18n_gl import GL
+
+UI_LANGS = ["es", "en", "pt", "fr", "gl"]
 _IDX = {lang: i for i, lang in enumerate(UI_LANGS)}
 _current = "es"
 
 NATIVE_NAMES = {
     "es": "Español", "en": "English", "pt": "Português",
-    "fr": "Français", "de": "Deutsch", "it": "Italiano",
+    "fr": "Français", "de": "Deutsch", "it": "Italiano", "gl": "Galego",
 }
 
-S: dict[str, tuple[str, str, str, str]] = {
+S: dict[str, tuple] = {
     # ---------------------------------------------------------------- general
     "tagline": ("Un roguelike de mecanografía para tu terminal",
                 "A typing roguelike for your terminal",
@@ -318,6 +320,7 @@ S: dict[str, tuple[str, str, str, str]] = {
     "langname.fr": ("francés", "French", "francês", "français"),
     "langname.de": ("alemán", "German", "alemão", "allemand"),
     "langname.it": ("italiano", "Italian", "italiano", "italien"),
+    "langname.gl": ("gallego", "Galician", "galego", "galicien"),
     # --------------------------------------------------------------- keyboards
     "kb.office": ("Teclado de Oficina", "Office Keyboard", "Teclado de Escritório", "Clavier de Bureau"),
     "kbd.office": ("Membrana blandita. Sin trucos: solo tú y tus dedos.",
@@ -497,6 +500,10 @@ S: dict[str, tuple[str, str, str, str]] = {
                  "Você só tem {s} segundos por mão", "Tu n'as que {s} secondes par main"),
     "b.final": ("Gran Maestro", "Grandmaster", "Grão-Mestre", "Grand Maître"),
 }
+
+
+# Galician lives in its own module; append it as the 5th column (Spanish as fallback).
+S = {k: v + (GL.get(k, v[0]),) for k, v in S.items()}
 
 
 def set_lang(lang: str) -> None:
