@@ -1,18 +1,15 @@
-"""Realistic mechanical keyboard sounds for the typing school.
+"""Mechanical keyboard sounds for the typing school.
 
-Nothing is recorded: every keystroke is synthesised from the parts that make
-noise in a real keyboard (modal synthesis, short excitations ringing
-resonators), so any board can be combined with any switch:
+Nothing is recorded: every key sound is synthesised from the parts of a real
+keyboard (modal synthesis, short excitations ringing resonators), so any board
+can be combined with any switch. Only the soft upstroke is played, the sound
+of the stem returning to the top housing:
 
-* bottom-out: the stem hits the bottom housing and the keycap jolts. Nylon or
-  POM housings give a deep "thock", polycarbonate a brighter "clack".
-* the plate rings: aluminium and steel ping, FR4 is medium, PC and PP are soft.
-* the case resonates: aluminium sounds solid and low, plastic hollow unless foamed.
-* gasket mounting softens the transient; foam shortens the hollow ring.
-* top-out: when the key comes back up the stem hits the top housing. That second
-  sound is played a few tens of milliseconds after the press, like a real key.
-* extras: spring ping, scratch of dry switches, tactile bump, click jacket or
-  click bar, stabiliser rattle on the big keys and a bit of room reflection.
+* the switch: its top housing (brighter for PC, softer for POM or nylon),
+  tactile, clicky or click-bar mechanisms, Topre, buckling springs...
+* the board: keycap material, plate ring, case resonance, gasket and foam.
+* stabilisers on the space bar, Enter and Backspace (with wire rattle if cheap),
+  and a bit of room reflection.
 """
 
 from __future__ import annotations
@@ -193,94 +190,6 @@ def _room(buf: list) -> list:
 _ms = lambda v: int(SR * v / 1000)  # noqa: E731
 
 
-def _press(board: Board, sw: Switch, rng: random.Random, pitch: float, edge: float,
-           big: float) -> list:
-    """Key going down. ``big`` > 0 for stabilised keys (space 1.0, enter 0.6)."""
-    buf = [0.0] * _ms(170)
-    cut, coupling, ping_f = _MOUNT[board.mount]
-    pf, pd, pg = _PLATE[board.plate]
-    hard = 0.3 + 0.7 * sw.bottom
-    w = sw.weight
-    t0 = 0
-    kind = sw.kind
-
-    # things that happen on the way down, before the bottom-out
-    if kind in ("linear", "tactile", "clicky", "bar") and sw.lube < 0.6:
-        _noise_band(buf, rng, 0, 7, 1800, 5000, 0.05 * (0.6 - sw.lube))
-    if kind == "tactile":
-        _ring(buf, _excite(rng, 1.5, 1500, 0.35), 0, [(700 * pitch, 6, 0.5), (1600 * pitch, 4, 0.3)])
-        t0 = _ms(8)
-    elif kind == "clicky":
-        _ring(buf, _excite(rng, 0.4, 9000, 1.0), 0,
-              [(3600 * pitch, 3.5, 1.2), (5200 * pitch, 2.5, 0.7), (2200 * pitch, 4, 0.4)])
-        t0 = _ms(13)
-    elif kind == "bar":
-        _ring(buf, _excite(rng, 0.3, 10000, 1.2), 0,
-              [(4300 * pitch, 3, 1.4), (6100 * pitch, 2.2, 0.8), (2900 * pitch, 3, 0.5)])
-        t0 = _ms(10)
-    elif kind == "buckling":
-        # the spring buckles and its hammer hits the membrane: the famous click and ping
-        _ring(buf, _excite(rng, 0.6, 8000, 1.3), 0,
-              [(2600 * pitch, 6, 1.1), (4100 * pitch, 4, 0.6), (1400 * pitch, 8, 0.5)])
-        _tone(buf, 0, 2150 * pitch, 70, 0.07)
-        _tone(buf, 0, 3350 * pitch, 50, 0.04)
-        t0 = _ms(7)
-
-    # the bottom-out
-    exc = _excite(rng, 0.5 + (1 - hard) * 1.4, min(cut, 2500 + 7000 * hard), 0.9 * w)
-    cap_f, cap_d = (1850, 6.0) if board.caps == "pbt" else (2650, 7.5)
-    cap_f *= (1 - 0.32 * big)
-    housing = 650 + 1750 * sw.bottom
-    body = 260 + 300 * sw.bottom
-    if kind == "silent":
-        exc = _excite(rng, 2.5, 1400, 0.45)
-    elif kind == "topre":
-        exc = _excite(rng, 2.0, 2600, 0.9)
-        housing, body = 760, 360
-    elif kind == "membrane":
-        exc = _excite(rng, 3.5, 1800, 0.6)
-        housing, body = 520, 260
-    elif kind == "scissor":
-        exc = _excite(rng, 0.6, 6000, 0.55)
-        housing, body = 2600, 900
-    modes = [
-        (housing * pitch, 4 + (1 - sw.bottom) * 5, 0.45 + 0.65 * sw.bottom),
-        (body * pitch, 12 + (1 - sw.bottom) * 10, (0.55 + 0.7 * (1 - sw.bottom)) if kind != "scissor" else 0.2),
-        (cap_f * pitch, cap_d * (1 + big), 0.55 + 0.25 * big),
-        (pf * pitch * (1 + 0.04 * edge), pd * (1 - 0.5 * board.foam), pg * ping_f),
-        (pf * 1.63 * pitch, pd * 0.6 * (1 - 0.5 * board.foam), pg * ping_f * 0.4),
-    ]
-    if board.case == "aluminum":
-        case_modes = [(240 * pitch, 16, 0.55), (610, 9, 0.18)]
-    else:
-        hollow = 1 - board.foam
-        case_modes = [(470 * pitch, 14 + 26 * hollow, 0.35 + 0.45 * hollow),
-                      (930, 8 + 14 * hollow, 0.12 + 0.2 * hollow)]
-    modes += [(f, d, g * coupling * (0.85 + 0.3 * edge)) for f, d, g in case_modes]
-    if kind == "silent":
-        modes = [(f, d * 0.6, g * (0.5 if f > 1000 else 1.0)) for f, d, g in modes]
-    _ring(buf, exc, t0, modes)
-    if kind == "topre":
-        _noise_band(buf, rng, t0, 9, 200, 900, 0.12)       # rubber dome collapse
-    if kind == "membrane":
-        _noise_band(buf, rng, t0, 14, 150, 900, 0.2)
-
-    # stabilisers on the big keys
-    if big > 0:
-        _ring(buf, _excite(rng, 2.0, 1800, 0.6 * big), t0, [(185, 22, 0.8), (380, 14, 0.4)])
-        rattle = max(0.0, 0.75 - board.stabs)
-        if rattle:
-            for k in range(rng.randint(2, 3)):
-                _ring(buf, _excite(rng, 0.3, 9000, rattle * big * 0.9), t0 + _ms(2 + 3.5 * k + rng.random()),
-                      [(3900 * pitch, 2.5, 0.9), (2300, 3, 0.4)])
-
-    # spring ping (dry switches on pingy plates)
-    ping_amt = (1 - sw.lube) * (0.6 if board.plate in ("alu", "steel") else 0.35)
-    if ping_amt > 0.05 and kind in ("linear", "tactile", "clicky", "bar"):
-        _tone(buf, t0, rng.uniform(4700, 6200), 45, 0.025 * ping_amt)
-    return _room(buf)
-
-
 def _release(board: Board, sw: Switch, rng: random.Random, pitch: float, big: float) -> list:
     """Key coming back up: the top-out."""
     buf = [0.0] * _ms(110)
@@ -338,27 +247,27 @@ def variant_for(ch: str) -> str:
 
 
 class KeyBank:
+    """One sound per key group: the soft upstroke (top-out) of the switch.
+
+    The loud bottom-out "clack" was removed on purpose: players preferred the
+    softer sound alone, so it is played right when the key is pressed.
+    """
+
     def __init__(self, board: Board, sw: Switch, seed: int = 11):
         rng = random.Random(f"{board.id}/{sw.id}/{seed}")
-        self.press: dict[str, list] = {}
-        self.release: dict[str, list] = {}
-        gain = {"buckling": 1.0, "bar": 0.95, "clicky": 0.92, "membrane": 0.55, "silent": 0.42,
-                "scissor": 0.5}.get(sw.kind, 0.8)
+        self.sounds: dict[str, array.array] = {}
+        gain = {"buckling": 0.85, "bar": 0.8, "clicky": 0.8, "membrane": 0.5, "silent": 0.4,
+                "scissor": 0.55}.get(sw.kind, 0.7)
         names = [f"{r}{g}" for r in range(4) for g in range(3)] + ["33", "space", "enter", "back"]
         for name in names:
             big = {"space": 1.0, "enter": 0.6, "back": 0.55}.get(name, 0.0)
             if big:
-                pitch, edge = rng.uniform(0.98, 1.02), 0.5
+                pitch = rng.uniform(0.98, 1.02)
             else:
-                r, g = int(name[0]), int(name[1])
-                pitch = (1 + _ROW_PITCH[min(r, 3)]) * rng.uniform(0.975, 1.025)
-                edge = (1.0 if g != 1 else 0.0) * rng.uniform(0.6, 1.0)
-            p = _press(board, sw, rng, pitch, edge, big)
+                pitch = (1 + _ROW_PITCH[min(int(name[0]), 3)]) * rng.uniform(0.975, 1.025)
             u = _release(board, sw, rng, pitch, big)
-            peak = max(max(abs(v) for v in p), 1e-9)
-            k = gain / peak
-            self.press[name] = _pcm(p, k * (1.08 if big else 1.0))
-            self.release[name] = _pcm(u, k * (1.08 if big else 1.0))
+            peak = max(max(abs(v) for v in u), 1e-9)
+            self.sounds[name] = _pcm(u, gain * (1.08 if big else 1.0) / peak)
 
 
 def _pcm(buf: list, k: float) -> array.array:
@@ -418,11 +327,6 @@ class KeyPlayer:
 
     def press(self, ch: str) -> None:
         bank = self.banks.get(self.current)
-        if bank is None:
-            self.audio.play_switch("red", space=(ch == " "))
+        if bank is None:        # still being built (a few ms): stay quiet
             return
-        v = variant_for(ch)
-        g = self.rng.uniform(0.86, 1.0)
-        self.audio.play_pcm(bank.press[v], g)
-        hold = self.rng.uniform(0.07, 0.11) + (0.03 if v == "space" else 0.0)
-        self.audio.play_pcm(bank.release[v], g * self.rng.uniform(0.9, 1.0), delay=hold)
+        self.audio.play_pcm(bank.sounds[variant_for(ch)], self.rng.uniform(0.86, 1.0))

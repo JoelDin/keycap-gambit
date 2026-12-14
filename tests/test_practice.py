@@ -160,9 +160,9 @@ class KeySoundTests(unittest.TestCase):
     def test_every_board_and_switch_builds(self):
         for b in KS.BOARDS:
             bank = KS.KeyBank(b, KS.SWITCH_BY_ID[b.stock])
-            self.assertIn("space", bank.press)
-            self.assertTrue(all(len(v) > 100 for v in bank.press.values()))
-            self.assertTrue(all(max(map(abs, v)) < 32767 for v in bank.release.values()))
+            self.assertIn("space", bank.sounds)
+            self.assertTrue(all(len(v) > 100 for v in bank.sounds.values()))
+            self.assertTrue(all(0 < max(map(abs, v)) < 32767 for v in bank.sounds.values()))
         for s in KS.SWITCHES:
             KS.KeyBank(KS.BOARDS[0], s)
 

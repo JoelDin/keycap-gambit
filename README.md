@@ -149,13 +149,12 @@ spring, membrana y tijera.
 
 <img src="docs/keyboards.svg" alt="Elegir teclado y switches" width="760">
 
-El sonido no son grabaciones: cada pulsación se **sintetiza a partir de las piezas** que suenan en un
-teclado de verdad. El golpe del switch contra el fondo (grave con nylon o POM, más agudo con
-policarbonato), la placa (el aluminio y el acero vibran, el PC y el PP amortiguan), la carcasa (el
-aluminio suena sólido, el plástico hueco si no lleva espuma), el montaje gasket que suaviza el golpe, el
-muelle, el clic de los clicky, los estabilizadores de la barra espaciadora y hasta un poco de eco de la
-habitación. Y como en un teclado real, **la tecla también suena al subir**, unos milisegundos después, y
-cada tecla suena un poco distinta según su fila y su posición.
+El sonido no son grabaciones: cada tecla se **sintetiza a partir de las piezas** que suenan en un
+teclado de verdad. Suena el toque suave del switch al volver arriba (más brillante con carcasa de
+policarbonato, más sordo con POM o nylon), con el clic de los clicky, la placa (el aluminio y el acero
+vibran, el PC y el PP amortiguan), los estabilizadores de la barra espaciadora y un poco de eco de la
+habitación. Se ha quitado a propósito el golpe fuerte de bajada, que resultaba menos agradable.
+Además, cada tecla suena un poco distinta según su fila.
 
 ## 🧩 Contenido
 
@@ -303,7 +302,7 @@ finger hints (QWERTY, AZERTY, QWERTZ, ABNT2...), a monkeytype-style speed test (
 wpm, raw, accuracy, consistency and personal bests) and endless meaningful texts with or without
 punctuation, capitals and accents. You practise on the keyboard of your choice (Wobkey Rainy75, Aula F75,
 Keychron, HHKB, IBM Model M...) with 26 switches (Cherry, Gateron, Kailh Cocoa, LEOBOG, Topre...), all
-synthesised from their materials, including the upstroke.
+synthesised from their materials (only the soft upstroke, no harsh bottom-out).
 
 It has no dependencies, procedurally synthesised switch sounds and music, an interface in 5
 languages and typing in 7. The only way to beat ante 8 is to actually get better at typing.
