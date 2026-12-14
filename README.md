@@ -34,8 +34,8 @@ teclado mecánico que elijas.
 - ☠️ **15 ciegas jefe**: escribir en inglés, poner tildes, leer palabras al revés, niebla, un solo error y fuera...
 - 🧰 **16 accesorios de escritorio**: tazas de café, lámparas RGB, un gato que se sube al teclado...
 - 🎓 **Escuela de mecanografía**: curso de 22 lecciones con guía de dedos, test de velocidad por tiempo o por palabras y textos sin parar.
-- ⌨️ **Teclados reales para practicar**: Rainy75, Aula F75, Keychron, HHKB, IBM Model M... con **26 switches** (Cherry, Gateron, Kailh Cocoa, LEOBOG, Topre...).
-- 🎵 **Música y sonidos sintetizados en tiempo real**, sin un solo archivo de audio.
+- ⌨️ **Grabaciones reales de teclados** para practicar: **23 sonidos** (Cherry MX, Gateron Ink, Holy Panda, NovelKeys Cream, Topre, IBM Model M...), y puedes añadir cualquier pack de Mechvibes.
+- 🎵 **Música sintetizada en tiempo real** y sonido con latencia mínima.
 - 🌍 **Interfaz en 5 idiomas** (gallego incluido) y **7 idiomas para escribir**.
 - 💾 **Guardado automático**: cierra cuando quieras y sigue luego con *Continuar partida*.
 - 📦 **Cero dependencias**: solo Python y una terminal.
@@ -127,34 +127,32 @@ mayúsculas y tildes**, o si prefieres **solo letras**. Pulsa `Esc` cuando quier
 
 <img src="docs/typing.svg" alt="Escribiendo en el modo de textos sin parar" width="760">
 
-### Teclado y switches
+### Sonido del teclado
 
-Elige con qué teclado practicas y **cómo suena**. Cada uno viene con sus switches de serie, pero puedes cambiarlos:
+En la escuela, cada tecla suena con una **grabación real** de un teclado mecánico, tecla a tecla
+(la Q no suena igual que el espacio). Hay 23 grabaciones:
 
-| Teclado | Construcción | Switches de serie |
-|---|---|---|
-| Wobkey Rainy75 Pro | aluminio, placa FR4, gasket | Kailh Cocoa |
-| Wobkey Rainy75 Lite | aluminio, placa de PP, gasket | HMX Violet |
-| Epomaker x Aula F75 | plástico, gasket, mucha espuma | LEOBOG Reaper |
-| Keychron V3 Max | plástico, placa de PC, gasket | Gateron Jupiter |
-| Keychron K2 | plástico, placa de acero | Gateron Brown |
-| HHKB Professional | plástico | Topre 45g |
-| IBM Model M | plástico, placa de acero | buckling spring |
-| Oficina / portátil | membrana / tijera | — |
+| De | Sonidos |
+|---|---|
+| [Mechvibes](https://mechvibes.com) (CC BY 4.0) | Everglide Oreo, Everglide Crystal Purple, Cherry MX Black / Red / Brown / Blue (con keycaps ABS o PBT), Topre Purple Hybrid |
+| [kbs.im](https://github.com/tplai/kbsim) (MIT) | NovelKeys Cream, Holy Panda, Alpaca, Tealios, Gateron Black Ink y Red Ink, Cherry MX Black / Brown / Blue, Kailh Box Navy, IBM Model M, Alps azules, Topre |
 
-**Switches:** Kailh Cocoa, LEOBOG Reaper y Graywood V3, HMX Violet, Cherry MX Red / Black / Brown / Blue,
-Gateron Yellow / Milky Yellow / Oil King / Ink Black V2 / Jupiter Red / Brown / Blue, Akko Cream Yellow,
-NovelKeys Cream, Holy Panda, Boba U4T y U4 (silencioso), Kailh Box White y Box Jade, Topre, buckling
-spring, membrana y tijera.
+<img src="docs/keyboards.svg" alt="Elegir el sonido del teclado" width="760">
 
-<img src="docs/keyboards.svg" alt="Elegir teclado y switches" width="760">
+Puedes elegir cómo suena cada pulsación: la **tecla completa** (la bajada y la subida, tal y como
+se grabó), **solo la bajada** o **solo la subida**, que es la más suave. El sonido empieza justo en el
+golpe y va por su propio canal con unos 20 ms de búfer, así que suena en el momento en que pulsas.
 
-El sonido no son grabaciones: cada tecla se **sintetiza a partir de las piezas** que suenan en un
-teclado de verdad. Suena el toque suave del switch al volver arriba (más brillante con carcasa de
-policarbonato, más sordo con POM o nylon), con el clic de los clicky, la placa (el aluminio y el acero
-vibran, el PC y el PP amortiguan), los estabilizadores de la barra espaciadora y un poco de eco de la
-habitación. Se ha quitado a propósito el golpe fuerte de bajada, que resultaba menos agradable.
-Además, cada tecla suena un poco distinta según su fila.
+> 🎧 Con **auriculares Bluetooth** siempre habrá algo de retraso (100–250 ms, según el códec): lo pone
+> el Bluetooth y pasa con cualquier programa. Con altavoces o con cable es instantáneo.
+
+**¿Quieres otro teclado?** Copia cualquier pack de [Mechvibes](https://mechvibes.com/sound-packs)
+(carpeta o `.zip`, formato v1 o v2) en `~/.local/share/keycap-gambit/soundpacks/` y aparecerá en
+*Tus packs*. También encuentra los que tengas instalados en Mechvibes. Para leer `.ogg` o `.mp3`
+hace falta `ffmpeg`; se convierte una sola vez y se guarda en caché.
+
+Los créditos y licencias de las grabaciones están en
+[`keycap_gambit/sounds/CREDITS.md`](keycap_gambit/sounds/CREDITS.md).
 
 ## 🧩 Contenido
 
@@ -216,13 +214,13 @@ su precio.
 
 ## 🔊 Sonido y música
 
-Todo el audio se **sintetiza al vuelo**, sin samples:
+El juego roguelike **sintetiza su audio al vuelo**, sin samples:
 - Cada switch tiene su propio sonido: clic, bump táctil, *thock*, cristal o máquina de escribir. El espacio suena más grave, como un estabilizador.
-- En la escuela de mecanografía el sonido va más allá y simula teclados y switches reales (mira [Teclado y switches](#teclado-y-switches)).
+- En la escuela de mecanografía suenan grabaciones reales de teclados (mira [Sonido del teclado](#sonido-del-teclado)).
 - Hay cinco temas musicales: el menú (lounge de casino), la tienda (jazz), las pantallas de carga (arpegios), las manos (lo-fi suave) y los jefes (tensión).
-- El mezclador mantiene la latencia muy baja (unos 60 ms en Linux) para que cada tecla suene en cuanto la pulsas.
+- El mezclador habla directamente con PulseAudio / PipeWire con un búfer de unos 20 ms, para que cada tecla suene en cuanto la pulsas.
 
-En Linux usa `pacat`, `pw-cat` o `aplay` (lo que tengas). En macOS usa `afplay`, que solo reproduce los
+En Linux usa `libpulse-simple` y, si no está, `pacat`, `pw-cat` o `aplay` (lo que tengas). En macOS usa `afplay`, que solo reproduce los
 efectos, no la música. Sin reproductor (por ejemplo en Windows) también se puede jugar, en silencio. Puedes ajustar o quitar la música y los efectos en **Opciones**.
 
 ## 💾 Guardado
@@ -272,7 +270,7 @@ El código está en `keycap_gambit/`:
 | `app.py` / `ui.py` | Pantallas con `curses` |
 | `practice.py` | Pantallas de la escuela de mecanografía |
 | `trainer.py` | Distribuciones de teclado y dedos, lecciones, tests al estilo monkeytype |
-| `keysound.py` | Teclados y switches reales y la síntesis de su sonido |
+| `keysound.py` / `sounds/` | Grabaciones reales de teclados y packs de Mechvibes |
 | `i18n*.py` / `words.py` / `texts.py` | Traducciones, listas de palabras y textos para practicar |
 
 ¿Ideas? ¿Un jefe nuevo, un accesorio, otro idioma? Abre un *issue* o un *pull request*.
@@ -300,15 +298,17 @@ keycap-gambit --practice      # straight to the typing school
 It also ships a **typing school**: a 22-lesson touch-typing course with colour-coded fingers and live
 finger hints (QWERTY, AZERTY, QWERTZ, ABNT2...), a monkeytype-style speed test (time or word count, with
 wpm, raw, accuracy, consistency and personal bests) and endless meaningful texts with or without
-punctuation, capitals and accents. You practise on the keyboard of your choice (Wobkey Rainy75, Aula F75,
-Keychron, HHKB, IBM Model M...) with 26 switches (Cherry, Gateron, Kailh Cocoa, LEOBOG, Topre...), all
-synthesised from their materials (only the soft upstroke, no harsh bottom-out).
+punctuation, capitals and accents. Every key you type plays a real recording of a mechanical keyboard
+(23 of them, from Mechvibes and kbs.im: Cherry MX, Gateron Ink, Holy Panda, NovelKeys Cream, Topre, IBM
+Model M...), and you can drop in any Mechvibes sound pack.
 
-It has no dependencies, procedurally synthesised switch sounds and music, an interface in 5
+It has no dependencies, low-latency audio, procedurally synthesised music, an interface in 5
 languages and typing in 7. The only way to beat ante 8 is to actually get better at typing.
 **Go beat your best wpm.** ⌨️
 
 ---
 
 <sub>Fan project inspired by the feel of Balatro and Monkeytype. It is not affiliated with either, and
-all of its content, code, sound and music are original. MIT license.</sub>
+its content, code and music are original. MIT license. The keyboard recordings of the typing school
+come from Mechvibes (CC BY 4.0) and kbs.im (MIT), see
+[keycap_gambit/sounds/CREDITS.md](keycap_gambit/sounds/CREDITS.md).</sub>

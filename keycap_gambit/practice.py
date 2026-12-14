@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import curses
+import os
 import random
 from datetime import date
 
@@ -34,24 +35,22 @@ def keys_of(app) -> KS.KeyPlayer:
     if getattr(app, "keyplayer", None) is None:
         app.keyplayer = KS.KeyPlayer(app.audio)
     p = prefs(app)
-    board = p.get("board") or KS.BOARDS[0].id
-    app.keyplayer.select(board, p.get("switch") or KS.BOARD_BY_ID.get(board, KS.BOARDS[0]).stock)
+    app.keyplayer.select(p.get("sound"), p.get("sound_mode") or "full", layout_of(app))
     return app.keyplayer
 
 
-def board_name(b: KS.Board) -> str:
-    return b.name or t("kbd." + b.id)
+def pack_label(i: KS.PackInfo) -> str:
+    return i.name + (f" · {i.detail}" if i.detail else "")
 
 
-def switch_name(s: KS.Switch) -> str:
-    return s.name or t("swk." + s.kind)
+def sound_name(app) -> str:
+    i = KS.info(prefs(app).get("sound"))
+    return pack_label(i) if i else "—"
 
 
-def current_names(app) -> tuple[str, str]:
-    p = prefs(app)
-    b = KS.BOARD_BY_ID.get(p.get("board") or "", KS.BOARDS[0])
-    s = KS.SWITCH_BY_ID.get(p.get("switch") or b.stock, KS.SWITCH_BY_ID[b.stock])
-    return board_name(b), switch_name(s)
+def _short_path(path: str) -> str:
+    home = os.path.expanduser("~")
+    return "~" + path[len(home):] if path.startswith(home) else path
 
 
 def finger_name(f: int) -> str:
@@ -217,9 +216,9 @@ class PracticeHubScreen(Screen):
                 center(win, 18 + n, line, A("accent"))
         done = sum(1 for les in TR.LESSONS if self.app.save["lessons"].get(les.id, {}).get("stars"))
         stars = sum(r.get("stars", 0) for r in self.app.save["lessons"].values())
-        bname, sname = current_names(self.app)
-        center(win, h - 3, t("pr.status", done=done, total=len(TR.LESSONS), stars=stars,
-                             board=bname, switch=sname, layout=layout_of(self.app).name), A("dim"))
+        center(win, h - 3, ui.clip(t("pr.status", done=done, total=len(TR.LESSONS), stars=stars,
+                                     sound=sound_name(self.app), layout=layout_of(self.app).name), w - 2),
+               A("dim"))
         center(win, h - 2, t("menu.hint"), A("faint"))
 
 
@@ -895,8 +894,7 @@ class TypingTestScreen(Screen):
                 cx += len(cells) + 1
         hint = t("ty.hint_text") if self.cfg["kind"] == "text" else t("ty.hint")
         center(win, h - 2, hint, A("dim"))
-        bname, sname = current_names(self.app)
-        center(win, h - 1, f"⌨ {bname} · {sname}", A("faint"))
+        center(win, h - 1, f"⌨ {sound_name(self.app)}", A("faint"))
 
 
 def _cell_attr(name: str) -> int:
@@ -1010,28 +1008,31 @@ def braille_plot(values: list, width: int, height: int, top: float, low: float =
 
 
 # ========================================================= keyboard + sound
+LICENSES = {"Mechvibes": "CC BY 4.0", "kbs.im": "MIT"}
+
+
 class KeyboardSetupScreen(Screen):
     music = None
 
     def __init__(self, app):
         super().__init__(app)
+        self.packs = KS.catalogue(refresh=True)
         self.keys = keys_of(app)
-        p = prefs(app)
-        board = p.get("board") or KS.BOARDS[0].id
-        self.bi = next((n for n, b in enumerate(KS.BOARDS) if b.id == board), 0)
-        sw = p.get("switch") or KS.BOARDS[self.bi].stock
-        self.si = next((n for n, s in enumerate(KS.SWITCHES) if s.id == sw), 0)
-        self.focus = 0     # 0 boards, 1 switches, 2 layout
+        cur = self.keys.current
+        self.pi = next((n for n, i in enumerate(self.packs) if i.id == cur), 0)
+        self.focus = 0     # 0 recordings, 1 sound mode, 2 layout
         self.typed = ""
         self.flash: dict = {}
 
     def apply(self):
         p = prefs(self.app)
-        b = KS.BOARDS[self.bi]
-        p["board"] = b.id
-        sw = KS.SWITCHES[self.si]
-        p["switch"] = None if sw.id == b.stock else sw.id
+        if self.packs:
+            p["sound"] = self.packs[self.pi].id
         keys_of(self.app)
+
+    def demo(self):
+        if self.keys.wait(0.6):
+            self.keys.press("f")
 
     def key(self, k, now):
         app = self.app
@@ -1044,29 +1045,24 @@ class KeyboardSetupScreen(Screen):
             self.focus = (self.focus + 1) % 3
             app.audio.play("select")
             return
-        if self.focus == 2 and k in ("LEFT", "RIGHT", "UP", "DOWN"):
+        if self.focus in (1, 2) and k in ("LEFT", "RIGHT", "UP", "DOWN"):
             d = -1 if k in ("LEFT", "UP") else 1
-            cur = layout_of(app).id
-            prefs(app)["layout"] = _cycle(TR.LAYOUT_IDS, cur, d)
-            app.audio.play("select")
-            return
-        if k == "LEFT":
-            self.focus = 0
-            return
-        if k == "RIGHT":
-            self.focus = 1
-            return
-        if k in ("UP", "DOWN"):
-            d = -1 if k == "UP" else 1
-            if self.focus == 0:
-                self.bi = (self.bi + d) % len(KS.BOARDS)
-                stock = KS.BOARDS[self.bi].stock
-                self.si = next(n for n, s in enumerate(KS.SWITCHES) if s.id == stock)
+            p = prefs(app)
+            if self.focus == 1:
+                p["sound_mode"] = _cycle(KS.MODES, p.get("sound_mode") or "full", d)
+                keys_of(app)
+                self.demo()
             else:
-                self.si = (self.si + d) % len(KS.SWITCHES)
+                p["layout"] = _cycle(TR.LAYOUT_IDS, layout_of(app).id, d)
+                keys_of(app)
+                app.audio.play("select")
+            return
+        if k in ("UP", "DOWN") and self.packs:
+            self.pi = (self.pi + (-1 if k == "UP" else 1)) % len(self.packs)
             self.apply()
-            self.keys.wait(0.5)
-            self.keys.press("f")
+            self.demo()
+            return
+        if k in ("LEFT", "RIGHT"):
             return
         if k == "BACKSPACE":
             self.keys.press("BACKSPACE")
@@ -1081,57 +1077,69 @@ class KeyboardSetupScreen(Screen):
             self.typed = (self.typed + k)[-60:]
             flash_key(layout_of(app), k, self.flash, now, "key_flash")
 
+    def _rows(self):
+        rows, last = [], None
+        for n, i in enumerate(self.packs):
+            group = t("sd.mine") if i.source == "user" else f"{t('sd.packs')} · {i.source}"
+            if group != last:
+                rows.append((None, group))
+                last = group
+            rows.append((n, i))
+        return rows
+
     def draw(self, win, now):
         h, w = win.getmaxyx()
         center(win, 1, t("sd.title"), A("title"))
+        p = prefs(self.app)
         lay = layout_of(self.app)
-        sel = self.focus == 2
-        lay_txt = f"{t('sd.layout')}:  " + (f"◀ {lay.name} ▶" if sel else lay.name)
-        center(win, 3, lay_txt, A("sel") if sel else A("text"))
-        colw = min(36, (w - 6) // 2)
-        x1 = (w - 2 * colw - 2) // 2
-        x2 = x1 + colw + 2
+        mode = t("sd.mode." + (p.get("sound_mode") or "full"))
+        for y, f, label, val in ((3, 1, t("sd.mode"), mode), (4, 2, t("sd.layout"), lay.name)):
+            sel = self.focus == f
+            center(win, y, f"{label}:  " + (f"◀ {val} ▶" if sel else val), A("sel") if sel else A("text"))
+        colw = min(60, w - 6)
+        x = (w - colw) // 2
         list_h = max(4, min(14, h - 17))
-        put(win, 5, x1, t("sd.boards"), A("accent") if self.focus == 0 else A("dim"))
-        put(win, 5, x2, t("sd.switches"), A("accent") if self.focus == 1 else A("dim"))
-        btop = max(0, min(self.bi - list_h // 2, len(KS.BOARDS) - list_h))
+        rows = self._rows()
+        at = next((r for r, (n, _i) in enumerate(rows) if n == self.pi), 0)
+        top = max(0, min(at - list_h // 2, len(rows) - list_h))
         for row in range(list_h):
-            i = btop + row
-            if i >= len(KS.BOARDS):
+            r = top + row
+            if r >= len(rows):
                 break
-            b = KS.BOARDS[i]
-            label = ("▶ " if i == self.bi else "  ") + board_name(b)
-            attr = A("sel") if i == self.bi and self.focus == 0 else A("money") if i == self.bi else A("text")
-            put(win, 6 + row, x1, ui.clip(label, colw).ljust(colw), attr)
-        stop = max(0, min(self.si - list_h // 2, len(KS.SWITCHES) - list_h))
-        stock = KS.BOARDS[self.bi].stock
-        for row in range(list_h):
-            i = stop + row
-            if i >= len(KS.SWITCHES):
-                break
-            s = KS.SWITCHES[i]
-            mark = " ★" if s.id == stock else ""
-            label = ("▶ " if i == self.si else "  ") + switch_name(s) + mark
-            attr = A("sel") if i == self.si and self.focus == 1 else A("money") if i == self.si else A("text")
-            put(win, 6 + row, x2, ui.clip(label, colw).ljust(colw), attr)
-        b, s = KS.BOARDS[self.bi], KS.SWITCHES[self.si]
+            n, i = rows[r]
+            if n is None:
+                put(win, 6 + row, x, ui.clip(f"── {i} ", colw).ljust(colw, "─"),
+                    A("accent") if self.focus == 0 else A("dim"))
+                continue
+            kind = f"  — {t('swk.' + i.kind)}" if i.kind else ""
+            label = ("▶ " if n == self.pi else "  ") + pack_label(i) + kind
+            attr = A("sel") if n == self.pi and self.focus == 0 else A("money") if n == self.pi else A("text")
+            put(win, 6 + row, x, ui.clip(label, colw).ljust(colw), attr)
         y = 6 + list_h + 1
-        foam = "●" * round(b.foam * 5) + "○" * (5 - round(b.foam * 5))
-        d1 = t("sd.board_d", case=t("mat." + b.case), plate=t("mat." + b.plate), mount=t("mnt." + b.mount),
-               foam=foam, size=b.size)
-        d2 = t("sd.switch_d", kind=t("swk." + s.kind), sound=t("snd." + s.tag),
-               stock=switch_name(KS.SWITCH_BY_ID[b.stock]))
         dw = min(90, w - 4)
-        lines = [(ln, A("text")) for ln in wrap(f"{board_name(b)} — {d1}", dw)[:2]]
-        lines += [(ln, A("accent")) for ln in wrap(f"{switch_name(s)} — {d2}", dw)[:2]]
-        for n, (ln, attr) in enumerate(lines):
+        lines = []
+        if self.packs:
+            i = self.packs[self.pi]
+            if self.keys.error:
+                err = t("sd.ffmpeg") if self.keys.error == "ffmpeg" else self.keys.error
+                lines.append((t("sd.error", err=err), A("money")))
+            elif i.source == "user":
+                lines.append((t("sd.user_d", path=_short_path(i.path)), A("text")))
+            else:
+                lines.append((t("sd.pack_d", kind=t("swk." + i.kind), source=i.source,
+                                license=LICENSES.get(i.source, "")), A("text")))
+        lines.append((t("sd.add", path=_short_path(KS.user_dirs()[0])), A("dim")))
+        out = []
+        for text, attr in lines:
+            out += [(ln, attr) for ln in wrap(text, dw)[:2]]
+        for n, (ln, attr) in enumerate(out):
             put(win, y + n, (w - dw) // 2, ln, attr)
-        y += len(lines) + 1
-        status = t("sd.loading") if not self.keys.ready else t("sd.try")
+        y += len(out) + 1
+        status = t("sd.loading") if not self.keys.ready and not self.keys.error else t("sd.try")
         center(win, y, status, A("money") if self.keys.ready else A("faint"))
         box_w = min(64, w - 6)
         shown = self.typed[-(box_w - 2):]
         put(win, y + 1, (w - box_w) // 2, ("› " + shown).ljust(box_w), A("key"))
         if h >= y + 9:
             draw_layout(win, y + 3, (w - KB_W) // 2, lay, (), self.flash, now, fingers=False)
-        center(win, h - 1, t("sd.hint"), A("dim"))
+        center(win, h - 1, ui.clip(t("sd.hint"), w - 2), A("dim"))

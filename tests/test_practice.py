@@ -1,3 +1,4 @@
+import array
 import random
 import unittest
 
@@ -157,24 +158,64 @@ class TextTests(unittest.TestCase):
 
 
 class KeySoundTests(unittest.TestCase):
-    def test_every_board_and_switch_builds(self):
-        for b in KS.BOARDS:
-            bank = KS.KeyBank(b, KS.SWITCH_BY_ID[b.stock])
-            self.assertIn("space", bank.sounds)
-            self.assertTrue(all(len(v) > 100 for v in bank.sounds.values()))
-            self.assertTrue(all(0 < max(map(abs, v)) < 32767 for v in bank.sounds.values()))
-        for s in KS.SWITCHES:
-            KS.KeyBank(KS.BOARDS[0], s)
+    def test_every_builtin_pack_loads(self):
+        cat = [i for i in KS.catalogue(refresh=True) if i.source != "user"]
+        self.assertGreaterEqual(len(cat), 20)
+        for i in cat:
+            pack = KS.load(i)
+            for code in KS.CODES:
+                press, release, at = pack.keys[code]
+                self.assertGreater(len(press), KS.RATE // 50, (i.id, code))
+                self.assertTrue(release is None or at > 0)
+            # the hit is at the very start of the clip: no silence before it
+            press = pack.keys["KeyF"][0]
+            peak = max(map(abs, press))
+            onset = next(n for n, v in enumerate(press) if abs(v) > peak * 0.3)
+            self.assertLess(onset, KS.RATE * 0.003, i.id)
 
-    def test_stock_switches_exist(self):
-        for b in KS.BOARDS:
-            self.assertIn(b.stock, KS.SWITCH_BY_ID)
+    def test_default_pack_exists(self):
+        self.assertEqual(KS.info(None).id, KS.DEFAULT)
+        self.assertEqual(KS.info("nope").id, KS.DEFAULT)
 
-    def test_variants(self):
-        self.assertEqual(KS.variant_for(" "), "space")
-        self.assertEqual(KS.variant_for("Q"), "10")
-        self.assertEqual(KS.variant_for("ñ"), "22")
-        self.assertEqual(KS.variant_for("á"), "33")
+    def test_modes(self):
+        pack = KS.load(KS.info("mv-mx-brown-pbt"))
+        p, r, at = pack.clip("KeyA", "full")
+        self.assertTrue(r is not None and at > 0)
+        self.assertIsNone(pack.clip("KeyA", "press")[1])
+        self.assertIs(pack.clip("KeyA", "release")[0], r)
+
+    def test_codes_follow_the_layout(self):
+        es, fr = TR.LAYOUTS["es"], TR.LAYOUTS["fr"]
+        self.assertEqual(KS.code_for(" ", es), "Space")
+        self.assertEqual(KS.code_for("\n"), "Enter")
+        self.assertEqual(KS.code_for("BACKSPACE", es), "Backspace")
+        self.assertEqual(KS.code_for("Q", es), "KeyQ")
+        self.assertEqual(KS.code_for("ñ", es), "Semicolon")
+        self.assertEqual(KS.code_for("a", fr), "KeyQ")      # AZERTY
+        self.assertEqual(KS.code_for("á", es), "KeyA")      # dead key + a: the last stroke
+
+    def test_mechvibes_v1_pack(self):
+        import json
+        import os
+        import tempfile
+        import wave
+        d = tempfile.mkdtemp()
+        with wave.open(os.path.join(d, "sound.wav"), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(22050)
+            frames = array.array("h", [0] * 22050)
+            for k in range(0, 22050, 2205):
+                for j in range(300):
+                    frames[k + j] = int(12000 * (1 - j / 300)) * (1 if j % 2 else -1)
+            w.writeframes(frames.tobytes())
+        cfg = {"id": "t", "name": "Test pack", "key_define_type": "single", "sound": "sound.wav",
+               "defines": {"30": [100, 60], "57": [200, 60], "16": [300, 60]}}
+        with open(os.path.join(d, "config.json"), "w") as f:
+            json.dump(cfg, f)
+        pack = KS.Pack(KS.convert_mechvibes(d)["keys"])
+        self.assertTrue(len(pack.keys["KeyA"][0]) > 100)
+        self.assertIs(pack.keys["KeyS"], pack.keys["KeyA"])      # missing key borrows a neighbour
 
 
 if __name__ == "__main__":

@@ -1,14 +1,16 @@
-"""Low-latency software mixer that streams raw PCM into a system player.
+"""Low-latency software mixers that stream raw PCM to the sound server.
 
-Linux: pacat / pw-cat / aplay read raw 16-bit mono PCM from stdin; a mixer
-thread keeps only ~40 ms of audio queued so key clicks feel instant.
-macOS: falls back to `afplay` with small WAV files (higher latency).
-Anything else, or no player found: silent, the game still works.
+Linux: talks to PulseAudio / PipeWire directly through libpulse-simple with a
+~20 ms buffer, so key sounds come out the instant you type. Without it, pipes
+raw PCM into pacat / pw-cat / aplay. macOS: `afplay` with small WAV files
+(higher latency). Anything else, or no player found: silent, the game works.
 """
 
 from __future__ import annotations
 
 import array
+import ctypes
+import ctypes.util
 import os
 import random
 import shutil
@@ -17,25 +19,84 @@ import sys
 import tempfile
 import threading
 import time
+import wave
 
 from . import synth
 
 SR = synth.SR
-BLOCK = 256
-LEAD = 0.035
+LEAD = 0.02          # pipe backends: how far ahead of the clock we write
+BUFFER = 0.02        # pulse backend: server-side buffer
 
 
-def _stream_commands() -> list[tuple[str, list[str]]]:
-    rate = str(SR)
+def _stream_commands(rate: int, name: str) -> list[tuple[str, list[str]]]:
+    r = str(rate)
     return [
-        ("pacat", ["pacat", "--playback", "--raw", "--format=s16le", f"--rate={rate}",
-                   "--channels=1", "--latency-msec=30", "--client-name=keycap-gambit",
-                   "--stream-name=keycap-gambit"]),
-        ("pw-cat", ["pw-cat", "--playback", "--raw", "--format", "s16", "--rate", rate,
-                    "--channels", "1", "--latency", "30ms", "-"]),
-        ("aplay", ["aplay", "-q", "-t", "raw", "-f", "S16_LE", "-r", rate, "-c", "1",
-                   "--buffer-time=60000"]),
+        ("pacat", ["pacat", "--playback", "--raw", "--format=s16le", f"--rate={r}",
+                   "--channels=1", "--latency-msec=20", "--client-name=keycap-gambit",
+                   f"--stream-name={name}"]),
+        ("pw-cat", ["pw-cat", "--playback", "--raw", "--format", "s16", "--rate", r,
+                    "--channels", "1", "--latency", "20ms", "-"]),
+        ("aplay", ["aplay", "-q", "-t", "raw", "-f", "S16_LE", "-r", r, "-c", "1",
+                   "--buffer-time=40000"]),
     ]
+
+
+class _SampleSpec(ctypes.Structure):
+    _fields_ = [("format", ctypes.c_int), ("rate", ctypes.c_uint32), ("channels", ctypes.c_uint8)]
+
+
+class _BufferAttr(ctypes.Structure):
+    _fields_ = [("maxlength", ctypes.c_uint32), ("tlength", ctypes.c_uint32),
+                ("prebuf", ctypes.c_uint32), ("minreq", ctypes.c_uint32),
+                ("fragsize", ctypes.c_uint32)]
+
+
+class _Pulse:
+    """Blocking playback stream through libpulse-simple: the server paces us."""
+
+    def __init__(self, rate: int, name: str, block: int):
+        path = ctypes.util.find_library("pulse-simple") or "libpulse-simple.so.0"
+        lib = ctypes.CDLL(path)
+        lib.pa_simple_new.restype = ctypes.c_void_p
+        lib.pa_simple_new.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p,
+                                      ctypes.c_char_p, ctypes.POINTER(_SampleSpec), ctypes.c_void_p,
+                                      ctypes.POINTER(_BufferAttr), ctypes.POINTER(ctypes.c_int)]
+        lib.pa_simple_write.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_size_t,
+                                        ctypes.POINTER(ctypes.c_int)]
+        lib.pa_simple_get_latency.restype = ctypes.c_uint64
+        lib.pa_simple_get_latency.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int)]
+        lib.pa_simple_free.argtypes = [ctypes.c_void_p]
+        spec = _SampleSpec(3, rate, 1)                     # PA_SAMPLE_S16LE, mono
+        tl = int(rate * BUFFER) * 2
+        attr = _BufferAttr(0xFFFFFFFF, tl, 0xFFFFFFFF, block * 2, 0xFFFFFFFF)
+        err = ctypes.c_int(0)
+        s = lib.pa_simple_new(None, b"keycap-gambit", 1, None, name.encode(), ctypes.byref(spec),
+                              None, ctypes.byref(attr), ctypes.byref(err))
+        if not s:
+            raise OSError(f"pulse error {err.value}")
+        self.lib, self.s = lib, s
+
+    def write(self, data: bytes) -> None:
+        err = ctypes.c_int(0)
+        if self.lib.pa_simple_write(self.s, data, len(data), ctypes.byref(err)) < 0:
+            raise OSError(f"pulse error {err.value}")
+
+    def latency(self) -> float:
+        err = ctypes.c_int(0)
+        return self.lib.pa_simple_get_latency(self.s, ctypes.byref(err)) / 1e6
+
+    def close(self) -> None:
+        if self.s:
+            self.lib.pa_simple_free(self.s)
+            self.s = None
+
+
+def write_wav(path: str, pcm: array.array, rate: int) -> None:
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(pcm.tobytes())
 
 
 class _Voice:
@@ -47,53 +108,51 @@ class _Voice:
         self.gain = gain
 
 
-class AudioEngine:
-    def __init__(self, enabled: bool = True, sfx_vol: float = 0.8, music_vol: float = 0.5,
-                 dump_path: str | None = None):
+class Mixer:
+    """Plays overlapping sounds (``play_pcm``) on one output stream."""
+
+    def __init__(self, rate: int = SR, enabled: bool = True, dump_path: str | None = None,
+                 name: str = "keycap-gambit", start: bool = True):
+        self.rate = rate
+        self.name = name
         self.enabled = enabled
-        self.sfx_vol = sfx_vol
-        self.music_vol = music_vol
-        self.music_scale = 1.0
+        self.sfx_vol = 1.0
+        self.block = 128 if rate <= 24000 else 256
         self.backend = None
-        self.bank: dict[str, list[array.array]] = {}
-        self.tracks: dict[str, array.array] = {}
         self._lock = threading.Lock()
         self._voices: list[_Voice] = []
-        self._music = None
-        self._music_name = None
-        self._music_pos = 0
-        self._fade = 1.0
-        self._fade_target = 1.0
-        self._next_music = None
         self._proc = None
+        self._pulse = None
         self._out = None
         self._running = False
         self._thread = None
-        self._dump_path = dump_path or os.environ.get("KG_AUDIO_DUMP")
+        self._dump_path = dump_path
         self._file_mode = False
         self._tmpdir = None
-        self._last_play: dict[str, float] = {}
-        self.ready_music = threading.Event()
-        bank = synth.build_bank()
-        self.bank = {k: [synth.to_pcm(v) for v in vs] for k, vs in bank.items()}
-        if enabled:
+        if enabled and start:
             self._start_backend()
-        threading.Thread(target=self._load_music, daemon=True).start()
 
     # ---------------------------------------------------------------- backend
     def _start_backend(self) -> None:
         if self._dump_path:
-            import wave
             w = wave.open(self._dump_path, "wb")
             w.setnchannels(1)
             w.setsampwidth(2)
-            w.setframerate(SR)
+            w.setframerate(self.rate)
             self._out = w
             self.backend = "dump"
             self._start_thread()
             return
         if sys.platform.startswith("linux") or "bsd" in sys.platform:
-            for name, cmd in _stream_commands():
+            if not os.environ.get("KG_NO_PULSE"):
+                try:
+                    self._pulse = _Pulse(self.rate, self.name, self.block)
+                    self.backend = "pulse"
+                    self._start_thread()
+                    return
+                except (OSError, AttributeError):
+                    self._pulse = None
+            for name, cmd in _stream_commands(self.rate, self.name):
                 if shutil.which(cmd[0]) is None:
                     continue
                 try:
@@ -125,6 +184,159 @@ class AudioEngine:
         self._thread = threading.Thread(target=self._loop, daemon=True)
         self._thread.start()
 
+    # ------------------------------------------------------------------ mixer
+    def _mix_extra(self, out: list, n: int) -> bool:
+        """Hook for subclasses (music). Returns True if it wrote something."""
+        return False
+
+    def _mix(self, n: int) -> bytes:
+        if not self.enabled:
+            with self._lock:
+                self._voices = []
+            return bytes(2 * n)
+        with self._lock:
+            if not self._voices and not self._has_extra():
+                return bytes(2 * n)
+            out = [0.0] * n
+            self._mix_extra(out, n)
+            alive = []
+            sv = self.sfx_vol
+            for v in self._voices:
+                d = v.data
+                start = v.pos
+                o = -start if start < 0 else 0          # where in this block it begins
+                db = start if start > 0 else 0          # where in the sound we are
+                count = min(n - o, len(d) - db)
+                g = v.gain * sv
+                for i in range(count):
+                    out[o + i] += d[db + i] * g
+                v.pos = start + n
+                if v.pos < len(d):
+                    alive.append(v)
+            self._voices = alive
+        pcm = array.array("h", [32767 if s > 32767 else -32767 if s < -32767 else int(s) for s in out])
+        return pcm.tobytes()
+
+    def _has_extra(self) -> bool:
+        return False
+
+    def _loop(self) -> None:
+        n = self.block
+        if self._pulse is not None:
+            while self._running:
+                try:
+                    self._pulse.write(self._mix(n))
+                except OSError:
+                    self._running = False
+                    self.backend = None
+                    break
+            return
+        t0 = time.monotonic()
+        written = 0
+        while self._running:
+            ahead = written / self.rate - (time.monotonic() - t0)
+            if ahead > LEAD:
+                time.sleep(min(0.005, ahead - LEAD + 0.001))
+                continue
+            if ahead < -0.1:
+                t0 = time.monotonic() - written / self.rate
+            data = self._mix(n)
+            try:
+                if self.backend == "dump":
+                    self._out.writeframes(data)
+                else:
+                    self._proc.stdin.write(data)
+            except (BrokenPipeError, OSError, ValueError):
+                self._running = False
+                self.backend = None
+                break
+            written += n
+
+    # -------------------------------------------------------------------- API
+    @property
+    def active(self) -> bool:
+        return self.enabled and self.backend is not None
+
+    def latency(self) -> float | None:
+        return self._pulse.latency() if self._pulse is not None else None
+
+    def play_pcm(self, data: array.array, gain: float = 1.0, delay: float = 0.0) -> None:
+        """Play a ready-made sound, optionally ``delay`` seconds from now."""
+        if not self.active:
+            return
+        if self._file_mode:
+            if delay <= 0:
+                self._play_file("pcm", data, gain)
+            return
+        with self._lock:
+            if len(self._voices) > 32:
+                self._voices.pop(0)
+            self._voices.append(_Voice(data, gain, -int(delay * self.rate)))
+
+    def _play_file(self, name, data, gain) -> None:
+        path = os.path.join(self._tmpdir, f"{name}-{id(data)}.wav")
+        if not os.path.exists(path):
+            write_wav(path, data, self.rate)
+        vol = max(0.0, min(1.0, gain * self.sfx_vol))
+        try:
+            subprocess.Popen(["afplay", "-v", f"{vol:.2f}", path], stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+        except OSError:
+            pass
+
+    def set_enabled(self, on: bool) -> None:
+        self.enabled = on
+        if on and self.backend is None:
+            self._start_backend()
+
+    def close(self) -> None:
+        self._running = False
+        if self._thread:
+            self._thread.join(timeout=0.5)
+        if self._pulse is not None:
+            self._pulse.close()
+            self._pulse = None
+        if self._proc:
+            try:
+                self._proc.stdin.close()
+            except OSError:
+                pass
+            try:
+                self._proc.terminate()
+                self._proc.wait(timeout=1)
+            except Exception:
+                pass
+        if self.backend == "dump" and self._out:
+            self._out.close()
+        if self._tmpdir:
+            shutil.rmtree(self._tmpdir, ignore_errors=True)
+
+
+class AudioEngine(Mixer):
+    """Game sounds and looping music on top of the mixer."""
+
+    def __init__(self, enabled: bool = True, sfx_vol: float = 0.8, music_vol: float = 0.5,
+                 dump_path: str | None = None):
+        super().__init__(SR, enabled, dump_path or os.environ.get("KG_AUDIO_DUMP"), "keycap-gambit",
+                         start=False)
+        self.sfx_vol = sfx_vol
+        self.music_vol = music_vol
+        self.music_scale = 1.0
+        self.tracks: dict[str, array.array] = {}
+        self._music = None
+        self._music_name = None
+        self._music_pos = 0
+        self._fade = 1.0
+        self._fade_target = 1.0
+        self._next_music = None
+        self._last_play: dict[str, float] = {}
+        self.ready_music = threading.Event()
+        bank = synth.build_bank()
+        self.bank = {k: [synth.to_pcm(v) for v in vs] for k, vs in bank.items()}
+        if enabled:
+            self._start_backend()
+        threading.Thread(target=self._load_music, daemon=True).start()
+
     def _load_music(self) -> None:
         directory = synth.cache_dir()
         try:
@@ -154,54 +366,36 @@ class AudioEngine:
                     self._switch_music(name)
         self.ready_music.set()
 
-    # ------------------------------------------------------------------ mixer
-    def _mix(self, n: int) -> bytes:
-        if not self.enabled:
-            with self._lock:
-                self._voices = []
-            return bytes(2 * n)
-        out = [0.0] * n
-        with self._lock:
-            music = self._music
-            if music is not None:
-                mv = self.music_vol * self.music_scale * 0.9
-                pos = self._music_pos
-                L = len(music)
-                fade = self._fade
-                target = self._fade_target
-                step = 1.0 / (SR * 0.6)
-                for i in range(n):
-                    if fade != target:
-                        fade = min(target, fade + step) if fade < target else max(target, fade - step)
-                    out[i] = music[pos] * mv * fade
-                    pos += 1
-                    if pos >= L:
-                        pos = 0
-                self._music_pos = pos
-                self._fade = fade
-                if fade <= 0.0 and target == 0.0:
-                    self._music = None
-                    if self._next_music and self._next_music in self.tracks:
-                        self._switch_music(self._next_music)
-            elif self._next_music and self._next_music in self.tracks:
-                self._switch_music(self._next_music)
-            alive = []
-            sv = self.sfx_vol
-            for v in self._voices:
-                d = v.data
-                start = v.pos
-                o = -start if start < 0 else 0          # where in this block it begins
-                db = start if start > 0 else 0          # where in the sound we are
-                count = min(n - o, len(d) - db)
-                g = v.gain * sv
-                for i in range(count):
-                    out[o + i] += d[db + i] * g
-                v.pos = start + n
-                if v.pos < len(d):
-                    alive.append(v)
-            self._voices = alive
-        pcm = array.array("h", [32767 if s > 32767 else -32767 if s < -32767 else int(s) for s in out])
-        return pcm.tobytes()
+    # ------------------------------------------------------------------ music
+    def _has_extra(self) -> bool:
+        return self._music is not None or (self._next_music is not None and self._next_music in self.tracks)
+
+    def _mix_extra(self, out: list, n: int) -> bool:
+        music = self._music
+        if music is not None:
+            mv = self.music_vol * self.music_scale * 0.9
+            pos = self._music_pos
+            L = len(music)
+            fade = self._fade
+            target = self._fade_target
+            step = 1.0 / (SR * 0.6)
+            for i in range(n):
+                if fade != target:
+                    fade = min(target, fade + step) if fade < target else max(target, fade - step)
+                out[i] = music[pos] * mv * fade
+                pos += 1
+                if pos >= L:
+                    pos = 0
+            self._music_pos = pos
+            self._fade = fade
+            if fade <= 0.0 and target == 0.0:
+                self._music = None
+                if self._next_music and self._next_music in self.tracks:
+                    self._switch_music(self._next_music)
+            return True
+        if self._next_music and self._next_music in self.tracks:
+            self._switch_music(self._next_music)
+        return False
 
     def _switch_music(self, name: str) -> None:
         self._music = self.tracks.get(name)
@@ -211,33 +405,7 @@ class AudioEngine:
         self._fade_target = 1.0
         self._next_music = None
 
-    def _loop(self) -> None:
-        t0 = time.monotonic()
-        written = 0
-        while self._running:
-            ahead = written / SR - (time.monotonic() - t0)
-            if ahead > LEAD:
-                time.sleep(min(0.01, ahead - LEAD + 0.001))
-                continue
-            if ahead < -0.1:
-                t0 = time.monotonic() - written / SR
-            data = self._mix(BLOCK)
-            try:
-                if self.backend == "dump":
-                    self._out.writeframes(data)
-                else:
-                    self._proc.stdin.write(data)
-            except (BrokenPipeError, OSError, ValueError):
-                self._running = False
-                self.backend = None
-                break
-            written += BLOCK
-
     # -------------------------------------------------------------------- API
-    @property
-    def active(self) -> bool:
-        return self.enabled and self.backend is not None
-
     def play(self, name: str, gain: float = 1.0, min_gap: float = 0.0) -> None:
         if not self.active:
             return
@@ -258,30 +426,6 @@ class AudioEngine:
                 self._voices.pop(0)
             self._voices.append(_Voice(data, gain))
 
-    def play_pcm(self, data: array.array, gain: float = 1.0, delay: float = 0.0) -> None:
-        """Play a ready-made sound, optionally ``delay`` seconds from now."""
-        if not self.active:
-            return
-        if self._file_mode:
-            if delay <= 0:
-                self._play_file("pcm", data, gain)
-            return
-        with self._lock:
-            if len(self._voices) > 32:
-                self._voices.pop(0)
-            self._voices.append(_Voice(data, gain, -int(delay * SR)))
-
-    def _play_file(self, name, data, gain) -> None:
-        path = os.path.join(self._tmpdir, f"{name}-{id(data)}.wav")
-        if not os.path.exists(path):
-            synth.write_wav(path, data)
-        vol = max(0.0, min(1.0, gain * self.sfx_vol))
-        try:
-            subprocess.Popen(["afplay", "-v", f"{vol:.2f}", path], stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL)
-        except OSError:
-            pass
-
     def play_switch(self, profile: str, space: bool = False) -> None:
         self.play(("sp_" if space else "sw_") + profile)
 
@@ -299,27 +443,3 @@ class AudioEngine:
             if name is None:
                 self._music_name = None
                 self._fade_target = 0.0
-
-    def set_enabled(self, on: bool) -> None:
-        self.enabled = on
-        if on and self.backend is None:
-            self._start_backend()
-
-    def close(self) -> None:
-        self._running = False
-        if self._thread:
-            self._thread.join(timeout=0.5)
-        if self._proc:
-            try:
-                self._proc.stdin.close()
-            except OSError:
-                pass
-            try:
-                self._proc.terminate()
-                self._proc.wait(timeout=1)
-            except Exception:
-                pass
-        if self.backend == "dump" and self._out:
-            self._out.close()
-        if self._tmpdir:
-            shutil.rmtree(self._tmpdir, ignore_errors=True)

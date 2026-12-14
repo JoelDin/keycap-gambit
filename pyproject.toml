@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "keycap-gambit"
-version = "2.0.1"
+version = "2.1.0"
 description = "A Balatro-like typing roguelike for your terminal, plus a typing school: touch-typing course, monkeytype-style tests and real keyboard sounds."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = { text = "MIT (code); keyboard recordings: CC BY 4.0 (Mechvibes) and MIT (kbs.im), see keycap_gambit/sounds/CREDITS.md" }
 authors = [{ name = "JoelDin" }]
 keywords = ["typing", "typing-tutor", "touch-typing", "roguelike", "terminal", "game", "curses", "monkeytype", "deckbuilder", "tui"]
 classifiers = [
@@ -31,3 +31,6 @@ kgambit = "keycap_gambit.app:main"
 
 [tool.setuptools]
 packages = ["keycap_gambit"]
+
+[tool.setuptools.package-data]
+keycap_gambit = ["sounds/*.kgs", "sounds/CREDITS.md"]

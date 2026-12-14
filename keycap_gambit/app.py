@@ -144,6 +144,8 @@ class App:
         try:
             self._loop()
         finally:
+            if self.keyplayer is not None:
+                self.keyplayer.close()
             self.audio.close()
 
     def _loop(self) -> None:
