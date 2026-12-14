@@ -24,6 +24,7 @@ S: dict[str, tuple] = {
     "menu.stats": ("Estadísticas", "Stats", "Estatísticas", "Statistiques"),
     "menu.options": ("Opciones", "Options", "Opções", "Options"),
     "menu.quit": ("Salir", "Quit", "Sair", "Quitter"),
+    "menu.continue": ("Continuar partida", "Continue run", "Continuar partida", "Continuer la partie"),
     "menu.hint": ("↑↓ elegir · Enter aceptar", "↑↓ choose · Enter select",
                   "↑↓ escolher · Enter aceitar", "↑↓ choisir · Entrée valider"),
     "lang.pick": ("Elige tu idioma", "Choose your language",
@@ -98,6 +99,10 @@ S: dict[str, tuple] = {
                       "Vença uma partida para desbloquear", "Gagne une partie pour le débloquer"),
     "kb.hint": ("←→ cambiar · Enter jugar · Esc volver", "←→ browse · Enter play · Esc back",
                 "←→ mudar · Enter jogar · Esc voltar", "←→ changer · Entrée jouer · Échap retour"),
+    "kb.overwrite": ("Ojo: empezar una partida nueva abandona la que tienes guardada",
+                     "Careful: starting a new run abandons your saved one",
+                     "Atenção: começar uma partida nova abandona a que está salva",
+                     "Attention : une nouvelle partie abandonne celle sauvegardée"),
     "kb.try": ("Escribe para probar cómo suena", "Type to hear how it sounds",
                "Digite para ouvir como soa", "Tape pour l'écouter"),
     # ------------------------------------------------------------------ blinds

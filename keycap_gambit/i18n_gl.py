@@ -8,6 +8,7 @@ GL: dict[str, str] = {
     "menu.stats": "Estatísticas",
     "menu.options": "Opcións",
     "menu.quit": "Saír",
+    "menu.continue": "Continuar partida",
     "menu.hint": "↑↓ escoller · Enter aceptar",
     "lang.pick": "Escolle o teu idioma",
     "term.small": "Agranda a terminal (mínimo {w}x{h})",
@@ -38,6 +39,7 @@ GL: dict[str, str] = {
     "kb.unlock_ante": "Chega ao ante {n} para desbloquealo",
     "kb.unlock_win": "Gaña unha partida para desbloquealo",
     "kb.hint": "←→ cambiar · Enter xogar · Esc volver",
+    "kb.overwrite": "Ollo: comezar unha partida nova abandona a que tes gardada",
     "kb.try": "Escribe para probar como soa",
     # ------------------------------------------------------------------ blinds
     "blind.small": "Cega pequena",

@@ -193,14 +193,68 @@ class App:
         scr.noutrefresh()
         curses.doupdate()
 
-    # --------------------------------------------------------------- run end
-    def finish_run(self) -> list[str]:
+    # ------------------------------------------------------ save / resume runs
+    def checkpoint(self, phase: str, shop: Shop | None = None) -> None:
+        """Save the run in progress so it can be continued after closing the game."""
+        if self.run:
+            self.save.store_run({"phase": phase, "run": self.run.to_dict(),
+                                 "shop": shop.to_dict() if shop else None})
+
+    def end_run(self) -> list[str]:
+        """The run is over (lost or abandoned): count it and forget the saved copy."""
         run = self.run
         if not run:
             return []
-        first = not getattr(run, "recorded", False)
+        new = self.save.record_run(run, run.won, count=not run.recorded)
         run.recorded = True
-        return self.save.record_run(run, run.won, count=first)
+        self.save.store_run(None)
+        return new
+
+    def record_win(self) -> list[str]:
+        run = self.run
+        new = self.save.record_run(run, True, count=not run.recorded)
+        run.recorded = True
+        self.checkpoint("victory")
+        return new
+
+    def load_saved_run(self) -> Run | None:
+        snap = self.save.saved_run()
+        if not snap:
+            return None
+        try:
+            return Run.from_dict(snap["run"])
+        except (KeyError, TypeError, ValueError):
+            self.save.store_run(None)
+            return None
+
+    def discard_saved_run(self) -> None:
+        """Starting a new run abandons the saved one (it still counts as played)."""
+        old = self.load_saved_run()
+        if old is not None:
+            self.save.record_run(old, old.won, count=not old.recorded)
+        self.save.store_run(None)
+
+    def resume_run(self) -> None:
+        snap = self.save.saved_run()
+        run = self.load_saved_run()
+        if run is None:
+            return
+        self.run = run
+        phase = snap.get("phase")
+        if phase == "victory":
+            nxt = lambda: self.goto(VictoryScreen(self))  # noqa: E731
+        elif phase == "shop":
+            shop = Shop.from_dict(run, snap["shop"]) if snap.get("shop") else None
+            nxt = lambda: self.goto(ShopScreen(self, shop))  # noqa: E731
+        elif phase == "play" and run.in_blind and run.blind_beaten():
+            nxt = lambda: self.goto(CashOutScreen(self))  # noqa: E731
+        elif phase == "play" and run.in_blind and run.hands_left <= 0:
+            nxt = lambda: self.goto(GameOverScreen(self))  # noqa: E731
+        elif phase == "play" and run.in_blind:
+            nxt = lambda: self.goto(PlayScreen(self))  # noqa: E731
+        else:
+            nxt = lambda: self.goto(BlindSelectScreen(self))  # noqa: E731
+        self.goto(LoadingScreen(self, f"ANTE {run.ante} · {t('kb.' + run.kb.id)}", nxt, duration=1.6))
 
 
 # ============================================================ language pick
@@ -294,7 +348,9 @@ class MenuScreen(Screen):
 
     def __init__(self, app):
         super().__init__(app)
-        self.menu = Menu(["new", "howto", "stats", "options", "quit"])
+        self.saved = app.save.saved_run()
+        items = ["new", "howto", "stats", "options", "quit"]
+        self.menu = Menu((["continue"] if self.saved else []) + items)
         self.rain = [(random.randint(0, 200), random.random() * 30, random.choice(SUITS + "QWERTYASDF"))
                      for _ in range(28)]
 
@@ -302,7 +358,9 @@ class MenuScreen(Screen):
         if k == "ESC":
             return
         choice = self.menu.key(k, self.app.audio)
-        if choice == "new":
+        if choice == "continue":
+            self.app.resume_run()
+        elif choice == "new":
             self.app.goto(KeyboardSelectScreen(self.app))
         elif choice == "howto":
             self.app.goto(HowToScreen(self.app))
@@ -322,8 +380,12 @@ class MenuScreen(Screen):
         center(win, 6, t("tagline"), A("dim"))
         center(win, 7, "♠ ♥ ♦ ♣", A("title"))
         labels = {"new": t("menu.new"), "howto": t("menu.howto"), "stats": t("menu.stats"),
-                  "options": t("menu.options"), "quit": t("menu.quit")}
+                  "options": t("menu.options"), "quit": t("menu.quit"), "continue": t("menu.continue")}
         self.menu.draw(win, 10, labels, 26)
+        if self.saved:
+            r = self.saved["run"]
+            info = f"Ante {r.get('ante', 1)} · {t('kb.' + r.get('keyboard', 'office'))} · ${r.get('money', 0)}"
+            center(win, 9, info, A("faint"))
         center(win, h - 2, t("menu.hint"), A("dim"))
         backend = self.app.audio.backend if self.app.audio.active else "—"
         put(win, h - 1, 1, f"v{__version__} · ♪ {backend}", A("faint"))
@@ -359,6 +421,7 @@ class KeyboardSelectScreen(Screen):
                 return
             audio.play("confirm")
             app = self.app
+            app.discard_saved_run()
             seed = app.args.seed if app.args.seed is not None else random.randrange(1 << 30)
             app.run = Run(kb.id, app.typing_lang, seed=seed)
             apply_debug(app.run, app.args)
@@ -398,6 +461,8 @@ class KeyboardSelectScreen(Screen):
             center(win, y + i, line, A("text"))
         if unlocked:
             center(win, y + 3, "♪ " + t("kb.try"), A("faint"))
+        if self.app.save.saved_run():
+            center(win, h - 3, t("kb.overwrite"), A("money"))
         center(win, h - 2, t("kb.hint"), A("dim"))
 
 
@@ -408,6 +473,10 @@ def blind_label(idx: int) -> str:
 
 class BlindSelectScreen(Screen):
     music = "menu"
+
+    def enter(self):
+        super().enter()
+        self.app.checkpoint("blind")
 
     def key(self, k, now):
         if k in ("ENTER", " "):
@@ -497,7 +566,9 @@ class PlayScreen(Screen):
     def __init__(self, app):
         super().__init__(app)
         run = app.run
-        run.start_blind()
+        if not run.in_blind:
+            run.start_blind()
+        app.checkpoint("play")
         self.boss = run.blind_kind == "boss"
         if self.boss:
             self.music = "boss"
@@ -637,6 +708,8 @@ class PlayScreen(Screen):
         self.result = result
         self.score_from = run.score
         self.breakdown = run.score_hand(result, forgiven=s.forgiven)
+        self.app.save.record_hand(result.wpm, self.breakdown.total, len(result.correct_words))
+        self.app.checkpoint("play")
         for msg in self.breakdown.messages:
             self.app.toast(msg, "money")
         self.state = "scoring"
@@ -930,6 +1003,9 @@ class CashOutScreen(Screen):
         self.lines = app.run.cash_out()
         self.shown = 0
         self.next_t = time.monotonic() + 0.4
+        for kb_id in app.save.record_progress(app.run):
+            app.toast(t("over.unlocked", name=t("kb." + kb_id)), "money", 4)
+        app.checkpoint("shop")
 
     def update(self, now):
         if self.shown <= len(self.lines) and now >= self.next_t:
@@ -975,9 +1051,10 @@ class CashOutScreen(Screen):
 class ShopScreen(Screen):
     music = "shop"
 
-    def __init__(self, app):
+    def __init__(self, app, shop: Shop | None = None):
         super().__init__(app)
-        self.shop = Shop(app.run)
+        self.shop = shop or Shop(app.run)
+        app.checkpoint("shop", self.shop)
         self.row = 0
         self.col = 0
         self.installing: int | None = None
@@ -987,6 +1064,12 @@ class ShopScreen(Screen):
         return len(self.shop.items) + 2 if self.row == 0 else max(1, len(self.app.run.gadgets))
 
     def key(self, k, now):
+        self._key(k, now)
+        if k == "ENTER" or self.installing is None and len(k) == 1:
+            if self.app.screen is self and self.app.run:
+                self.app.checkpoint("shop", self.shop)
+
+    def _key(self, k, now):
         app, run, audio, shop = self.app, self.app.run, self.app.audio, self.shop
         if self.installing is not None:
             self.install_key(k, now)
@@ -1201,7 +1284,7 @@ class GameOverScreen(Screen):
         run = app.run
         self.killer = run.boss_name(run.boss_for(run.ante)) if run.blind_kind == "boss" else \
             blind_label(run.blind_idx)
-        self.new = app.finish_run()
+        self.new = app.end_run()
 
     def key(self, k, now):
         if k in ("ENTER", "ESC") and now - self.t0 > 0.6:
@@ -1245,7 +1328,7 @@ class VictoryScreen(Screen):
     def __init__(self, app):
         super().__init__(app)
         app.audio.play("fanfare")
-        self.new = app.finish_run()
+        self.new = app.record_win()
 
     def key(self, k, now):
         if now - self.t0 < 0.8:
@@ -1256,7 +1339,7 @@ class VictoryScreen(Screen):
             app.audio.play("confirm")
             app.goto(ShopScreen(app))
         elif k == "ESC":
-            app.finish_run()
+            app.end_run()
             app.run = None
             app.goto(MenuScreen(app))
 
@@ -1314,7 +1397,7 @@ class PauseOverlay(Overlay):
         elif choice == "options":
             app.push(OptionsOverlay(app))
         elif choice == "abandon":
-            app.finish_run()
+            app.end_run()
             app.run = None
             app.goto(MenuScreen(app))
 

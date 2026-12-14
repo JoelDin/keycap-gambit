@@ -32,6 +32,7 @@ La única forma de llegar al ante 8 es **escribir mejor**: más rápido, sin fal
 - 🧰 **16 accesorios de escritorio**: tazas de café, lámparas RGB, un gato que se sube al teclado...
 - 🎵 **Música y sonidos sintetizados en tiempo real**, sin un solo archivo de audio.
 - 🌍 **Interfaz en 5 idiomas** (gallego incluido) y **7 idiomas para escribir**.
+- 💾 **Guardado automático**: cierra cuando quieras y sigue luego con *Continuar partida*.
 - 📦 **Cero dependencias**: solo Python y una terminal.
 
 ## 🚀 Jugar en 30 segundos
@@ -150,6 +151,14 @@ Todo el audio se **sintetiza al vuelo**, sin samples:
 
 En Linux usa `pacat`, `pw-cat` o `aplay` (lo que tengas). En macOS usa `afplay`, que solo reproduce los
 efectos, no la música. Sin reproductor (por ejemplo en Windows) también se puede jugar, en silencio. Puedes ajustar o quitar la música y los efectos en **Opciones**.
+
+## 💾 Guardado
+
+- La partida se guarda sola después de cada mano, en la tienda y entre ciegas. Si cierras el juego
+  (o la terminal), al volver aparece **Continuar partida** en el menú.
+- Tus estadísticas (mejor ppm, mejor mano, palabras escritas...) y los teclados desbloqueados se
+  guardan al momento, aunque no termines la partida.
+- Todo está en `~/.local/share/keycap-gambit/save.json`.
 
 ## 🌍 Idiomas
 

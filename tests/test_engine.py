@@ -292,3 +292,54 @@ class WordsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SaveResumeTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = self.tmp.name + "/save.json"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_run_and_shop_round_trip_through_save_file(self):
+        from keycap_gambit.save import Save
+        run = Run("bluemech", "gl", seed=21)
+        run.add_gadget("energy")
+        run.ante, run.blind_idx = 4, 1
+        run.start_blind()
+        run.score = 999
+        shop = Shop(run)
+        save = Save(self.path)
+        save.store_run({"phase": "shop", "run": run.to_dict(), "shop": shop.to_dict()})
+        snap = Save(self.path).saved_run()
+        run2 = Run.from_dict(snap["run"])
+        shop2 = Shop.from_dict(run2, snap["shop"])
+        self.assertEqual((run2.ante, run2.blind_idx, run2.score, run2.kb.id), (4, 1, 999, "bluemech"))
+        self.assertEqual(run2.gadgets, run.gadgets)
+        self.assertEqual(shop2.items, shop.items)
+        self.assertTrue(run2.in_blind)
+        self.assertEqual(run.make_session()[0].words, run2.make_session()[0].words)
+
+    def test_stats_are_saved_per_hand_and_runs_counted_once(self):
+        from keycap_gambit.save import Save
+        save = Save(self.path)
+        save.record_hand(72.5, 1234, 15)
+        save.write()
+        st = Save(self.path)["stats"]
+        self.assertEqual((st["hands"], st["words"], st["best_wpm"], st["best_hand"]), (1, 15, 72.5, 1234))
+        run = Run("office", "es", seed=1)
+        run.stats["max_ante"] = 5
+        new = save.record_run(run, won=False)
+        self.assertEqual(set(new), {"laptop", "sixty"})
+        save.record_run(run, won=False, count=False)
+        self.assertEqual(Save(self.path)["stats"]["runs"], 1)
+
+    def test_clearing_saved_run(self):
+        from keycap_gambit.save import Save
+        save = Save(self.path)
+        save.store_run({"phase": "blind", "run": Run("office", "es").to_dict(), "shop": None})
+        self.assertIsNotNone(Save(self.path).saved_run())
+        save.store_run(None)
+        self.assertIsNone(Save(self.path).saved_run())

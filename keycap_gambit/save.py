@@ -63,30 +63,49 @@ class Save:
     def is_unlocked(self, kb_id: str) -> bool:
         return kb_id in self.data["unlocked"]
 
-    def record_run(self, run, won: bool, count: bool = True) -> list[str]:
-        """Update stats after a run. Returns ids of newly unlocked keyboards.
-
-        ``count=False`` only refreshes the records (used when an endless run that
-        was already recorded as a win finally ends).
-        """
+    # ------------------------------------------------------------------ stats
+    def record_hand(self, wpm: float, total: int, words: int) -> None:
+        """Called after every hand, so records survive closing the game mid-run."""
         st = self.data["stats"]
-        if count:
-            st["runs"] += 1
-            if won:
-                st["wins"] += 1
-            st["hands"] += run.stats["hands"]
-            st["words"] += run.stats["words"]
+        st["hands"] += 1
+        st["words"] += words
+        st["best_wpm"] = max(st["best_wpm"], wpm)
+        st["best_hand"] = max(st["best_hand"], total)
+
+    def record_progress(self, run) -> list[str]:
+        """Update the highest ante and unlock keyboards. Returns new unlock ids."""
+        st = self.data["stats"]
         reached = run.stats["max_ante"]
         st["best_ante"] = max(st["best_ante"], reached)
-        st["best_wpm"] = max(st["best_wpm"], run.stats["best_wpm"])
-        st["best_hand"] = max(st["best_hand"], run.stats["best_hand"])
         new = []
         for kb in C.KEYBOARDS:
             if kb.id in self.data["unlocked"] or kb.unlock is None:
                 continue
             if (kb.unlock[0] == "ante" and reached >= kb.unlock[1]) or \
-               (kb.unlock[0] == "win" and (won or st["wins"] > 0)):
+               (kb.unlock[0] == "win" and (run.won or st["wins"] > 0)):
                 self.data["unlocked"].append(kb.id)
                 new.append(kb.id)
+        return new
+
+    def record_run(self, run, won: bool, count: bool = True) -> list[str]:
+        """A run ended (or was won). ``count=False``: it was already counted."""
+        st = self.data["stats"]
+        if count:
+            st["runs"] += 1
+            if won:
+                st["wins"] += 1
+        new = self.record_progress(run)
         self.write()
         return new
+
+    # ------------------------------------------------------------- saved run
+    def store_run(self, snapshot: dict | None) -> None:
+        if snapshot is None:
+            self.data.pop("run", None)
+        else:
+            self.data["run"] = snapshot
+        self.write()
+
+    def saved_run(self) -> dict | None:
+        snap = self.data.get("run")
+        return snap if isinstance(snap, dict) and "run" in snap else None

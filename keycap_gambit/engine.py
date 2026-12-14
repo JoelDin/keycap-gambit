@@ -262,7 +262,36 @@ class Run:
         self.endless = False
         self.won = False
         self.target_scale = 1.0
+        self.recorded = False   # the run already counted in the stats (a win)
+        self.in_blind = False   # a blind has started and not been cashed out yet
         self._reset_hand_tracking()
+
+    # ---------------------------------------------------------- save / load
+    _FIELDS = ("typing_lang", "money", "ante", "blind_idx", "round", "gadgets", "switches",
+               "hand_levels", "used_bosses", "last_wpm", "stats", "score", "hands_left",
+               "discards_left", "endless", "won", "target_scale", "recorded", "in_blind")
+
+    def to_dict(self) -> dict:
+        d = {f: getattr(self, f) for f in self._FIELDS}
+        d["used_bosses"] = sorted(self.used_bosses)
+        d["keyboard"] = self.kb.id
+        d["bosses"] = {str(k): v for k, v in self.bosses.items()}
+        version, state, gauss = self.rng.getstate()
+        d["rng"] = [version, list(state), gauss]
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Run":
+        run = cls(d["keyboard"], d["typing_lang"])
+        for f in cls._FIELDS:
+            if f in d:
+                setattr(run, f, d[f])
+        run.used_bosses = set(d.get("used_bosses", []))
+        run.bosses = {int(k): v for k, v in d.get("bosses", {}).items()}
+        if d.get("rng"):
+            version, state, gauss = d["rng"]
+            run.rng.setstate((version, tuple(state), gauss))
+        return run
 
     # ------------------------------------------------------------ blind info
     @property
@@ -335,6 +364,7 @@ class Run:
         return 12 if self.kb.id == "sixty" else 15
 
     def start_blind(self) -> None:
+        self.in_blind = True
         self.score = 0
         self.hands_left = 4 + (1 if self.has("postit") else 0) - (1 if self.kb.id == "sixty" else 0)
         self.discards_left = 3 + (1 if self.kb.id == "bluemech" else 0) + (2 if self.has("bin") else 0)
@@ -527,6 +557,7 @@ class Run:
 
     # --------------------------------------------------------------- cash out
     def cash_out(self) -> list[tuple[str, int]]:
+        self.in_blind = False
         lines = [(t("cash.blind"), self.reward())]
         if self.hands_left > 0:
             lines.append((t("cash.hands", n=self.hands_left), self.hands_left))
@@ -581,6 +612,17 @@ class Shop:
             + [{"kind": "switch", "id": s.id, "price": s.price, "sold": False} for s in switches]
             + [{"kind": "manual", "id": manual, "price": C.MANUAL_PRICE, "sold": False}]
         )
+
+    def to_dict(self) -> dict:
+        return {"items": self.items, "reroll_cost": self.reroll_cost}
+
+    @classmethod
+    def from_dict(cls, run: Run, d: dict) -> "Shop":
+        shop = cls.__new__(cls)
+        shop.run = run
+        shop.items = d["items"]
+        shop.reroll_cost = d["reroll_cost"]
+        return shop
 
     def reroll(self) -> bool:
         if self.run.money < self.reroll_cost:
