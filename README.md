@@ -1,0 +1,218 @@
+<div align="center">
+
+# ⌨️ KEYCAP GAMBIT
+
+### Un roguelike de mecanografía para tu terminal
+
+**Tus teclados son barajas. Tus switches son sellos. Tus dedos son la única estrategia.**
+
+[![tests](https://github.com/JoelDin/keycap-gambit/actions/workflows/tests.yml/badge.svg)](https://github.com/JoelDin/keycap-gambit/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![Dependencias](https://img.shields.io/badge/dependencias-0-brightgreen)
+![Licencia](https://img.shields.io/badge/licencia-MIT-yellow)
+
+<img src="docs/demo.gif" alt="Partida de Keycap Gambit: escribiendo una mano y puntuándola" width="760">
+
+[Jugar ahora](#-jugar-en-30-segundos) · [Cómo se juega](#-cómo-se-juega) · [Contenido](#-contenido) · [English](#-english)
+
+</div>
+
+---
+
+¿Te gusta hacer tests de velocidad en **monkeytype**? ¿Te has pasado horas con un roguelike de cartas
+como **Balatro** diciendo *"una partida más"*? **Keycap Gambit** junta las dos cosas: cada mano es un
+texto que escribes contra el reloj, cada palabra bien escrita suma fichas, tu velocidad multiplica la
+puntuación y las ciegas jefe te cambian las reglas a mitad de partida.
+
+La única forma de llegar al ante 8 es **escribir mejor**: más rápido, sin fallos y con un teclado bien montado.
+
+- 🎹 **7 teclados** (barajas), cada uno con su sonido y su truco.
+- 🔩 **6 switches** (sellos) que instalas en teclas concretas. Cada uno **suena distinto** al pulsarlo.
+- ☠️ **15 ciegas jefe**: escribir en inglés, poner tildes, leer palabras al revés, niebla, un solo error y fuera...
+- 🧰 **16 accesorios de escritorio**: tazas de café, lámparas RGB, un gato que se sube al teclado...
+- 🎵 **Música y sonidos sintetizados en tiempo real**, sin un solo archivo de audio.
+- 🌍 **Interfaz en 4 idiomas** y **6 idiomas para escribir**.
+- 📦 **Cero dependencias**: solo Python y una terminal.
+
+## 🚀 Jugar en 30 segundos
+
+```bash
+pipx install git+https://github.com/JoelDin/keycap-gambit
+keycap-gambit
+```
+
+¿Sin `pipx`? Clona y juega directamente:
+
+```bash
+git clone https://github.com/JoelDin/keycap-gambit
+cd keycap-gambit
+python3 -m keycap_gambit
+```
+
+> Necesitas Python 3.9+ y una terminal de al menos **80×24** (mejor 100×30).
+> En Windows instala antes `pip install windows-curses`.
+
+## 🃏 Cómo se juega
+
+1. **Elige un teclado.** Es tu baraja: define tu sonido y una ventaja inicial.
+2. **Cada ante tiene tres ciegas**: pequeña, grande y jefe. Llega a la puntuación objetivo antes de quedarte sin manos.
+3. **Una mano = un texto corto.** Escríbelo como en un test de mecanografía. Si no te gusta, pulsa `Tab` para descartarlo.
+4. **Puntúa:**
+
+   ```
+   puntuación = fichas × multi × velocidad × precisión²
+   ```
+
+   - **Fichas:** las palabras bien escritas, más los switches y los accesorios.
+   - **Multi:** sale de tu jugada, de los switches y de los accesorios.
+   - **Velocidad:** multiplica todo. **40 ppm = ×1, 80 ppm = ×2.** Escribir rápido paga.
+   - **Precisión:** al cuadrado. Cada fallo duele.
+5. **Cobra y compra.** En la tienda hay accesorios, switches (que instalas en la tecla que quieras) y manuales para subir de nivel tus jugadas.
+6. **Sobrevive a las 8 ciegas jefe.** Después, si te atreves, sigue en modo infinito.
+
+### Jugadas
+
+| Jugada | Cuándo ocurre | Base |
+|---|---|---|
+| **Mecanógrafo Divino** | 100 % de precisión y 60+ ppm | 80 × 8 |
+| **Impecable** | 100 % de precisión, todo bien escrito | 45 × 4 |
+| **Velocista** | 60+ ppm con un 95 % de precisión | 35 × 4 |
+| **Racha** | 10 o más palabras seguidas sin fallo | 25 × 3 |
+| **Párrafo** | Una mano normal | 10 × 2 |
+| **Tropiezo** | Precisión por debajo del 85 % | 5 × 1 |
+
+<img src="docs/score.svg" alt="Desglose de la puntuación de una mano" width="760">
+
+## 🧩 Contenido
+
+### Teclados (barajas)
+
+| Teclado | Efecto | Cómo se consigue |
+|---|---|---|
+| Teclado de Oficina | Membrana blandita, sin trucos | Desde el principio |
+| Mecánico Rojo | Empieza con Switches Rojos en `E` y `A` | Desde el principio |
+| Clicky Azul | Switch Azul en `O` y +1 descarte | Desde el principio |
+| Portátil Chiclet | Empiezas con $10, interés máximo $7 | Llega al ante 3 |
+| 60% Compacto | Textos más cortos, 3 manos, +3 multi | Llega al ante 5 |
+| Split Ergonómico | Velocista desde 50 ppm, la precisión penaliza la mitad | Llega al ante 7 |
+| Máquina de Escribir | ×2 multi, **sin tecla de retroceso**. ¡Ding! | Gana una partida |
+
+### Switches (sellos)
+
+Los compras en la tienda y eliges en qué tecla instalarlos. Truco: ponlos en las letras más
+frecuentes de tu idioma.
+
+| Switch | Efecto por cada pulsación correcta | Sonido |
+|---|---|---|
+| 🟥 Rojo | +3 fichas | lineal y suave |
+| 🟦 Azul | +0.3 multi | clicky, doble clic |
+| 🟫 Marrón | 25 % de ganar $1 | táctil |
+| 🟨 Panda Dorado | ×1.03 multi | *thock* profundo |
+| 🩵 Cristal | ×1.1 multi, pero un 8 % de **romperse** | campanita de cristal |
+| 🟪 Silencioso | borra un error de tu precisión | apagado |
+
+<img src="docs/shop.svg" alt="La tienda" width="760">
+
+### Ciegas jefe
+
+| Jefe | Regla |
+|---|---|
+| El Turista | Todas las palabras en otro idioma |
+| El Políglota | Cada palabra en un idioma distinto |
+| La Academia | Palabras con tildes obligatorias (`canción`, `pingüino`...) |
+| El Espejo | Las palabras se ven al revés |
+| La Niebla | Solo ves la palabra actual y la siguiente |
+| El Fantasma | La palabra desaparece en cuanto empiezas a escribirla |
+| El Gritón | TODO EN MAYÚSCULAS |
+| La Gramática | Mayúsculas y puntuación |
+| El Contable | Números entre las palabras |
+| El Perfeccionista | Un solo error termina la mano |
+| El Sin Retorno | Sin tecla de retroceso |
+| El Ladrón | Tus switches no funcionan |
+| El Zurdo | Solo palabras de la mano izquierda |
+| El Programador | Código y símbolos: `x==y`, `arr[0]`, `=>` |
+| El Reloj | Tiempo límite por mano |
+| **Gran Maestro** | El jefe final: combina dos de los anteriores |
+
+### Accesorios de escritorio
+
+Taza de Café, Reposamuñecas, Lámpara RGB, Patito de Goma, Metrónomo, Cable en Espiral, Planta de
+Escritorio (crece con cada ciega), Diccionario, Post-it, Papelera, Auriculares, Hucha, Típex, Bebida
+Energética, Gato en el Teclado y Silla Ergonómica. Puedes llevar hasta 5 y venderlos por la mitad de
+su precio.
+
+## 🔊 Sonido y música
+
+Todo el audio se **sintetiza al vuelo**, sin samples:
+- Cada switch tiene su propio sonido: clic, bump táctil, *thock*, cristal o máquina de escribir. El espacio suena más grave, como un estabilizador.
+- Hay cinco temas musicales: el menú (lounge de casino), la tienda (jazz), las pantallas de carga (arpegios), las manos (lo-fi suave) y los jefes (tensión).
+- El mezclador mantiene la latencia muy baja (unos 60 ms en Linux) para que cada tecla suene en cuanto la pulsas.
+
+En Linux usa `pacat`, `pw-cat` o `aplay` (lo que tengas). En macOS usa `afplay`, que solo reproduce los
+efectos, no la música. Sin reproductor (por ejemplo en Windows) también se puede jugar, en silencio. Puedes ajustar o quitar la música y los efectos en **Opciones**.
+
+## 🌍 Idiomas
+
+- **Interfaz:** español, English, português, français.
+- **Para escribir:** español, inglés, portugués, francés, alemán e italiano. Se elige en **Opciones**, por separado de la interfaz.
+
+## ⌨️ Controles
+
+| Tecla | Acción |
+|---|---|
+| Escribir | escribir la palabra actual |
+| `Espacio` | pasar a la siguiente palabra |
+| `Retroceso` / `Ctrl+W` | borrar letra / borrar palabra |
+| `Tab` | descartar el texto (antes de empezar) |
+| `Enter` | aceptar / acelerar la puntuación |
+| `Esc` | pausa (ver jugadas, ver teclado, opciones) |
+| `←` `→` `↑` `↓` | moverse por menús y tienda |
+
+Opciones de línea de comandos: `--mute`, `--lang es|en|pt|fr`, `--seed N` (para repetir una partida)
+y `--unlock-all`.
+
+## 🛠️ Desarrollo
+
+```bash
+python3 -m unittest discover -s tests -t .
+```
+
+El código está en `keycap_gambit/`:
+
+| Archivo | Contenido |
+|---|---|
+| `engine.py` | Reglas: sesión de escritura, puntuación, partida y tienda |
+| `content.py` | Teclados, switches, accesorios y jefes |
+| `synth.py` / `audio.py` | Síntesis de sonido y música, y el mezclador en tiempo real |
+| `app.py` / `ui.py` | Pantallas con `curses` |
+| `i18n.py` / `words.py` | Traducciones y listas de palabras |
+
+¿Ideas? ¿Un jefe nuevo, un accesorio, otro idioma? Abre un *issue* o un *pull request*.
+Añadir un idioma de escritura es añadir una lista de palabras en `words.py`.
+
+---
+
+## 🇬🇧 English
+
+**Keycap Gambit** is a Balatro-like roguelike where every hand is a typing test. Keyboards are your
+decks, switches are seals you install on specific keys (each one sounds different), and boss blinds
+twist the rules: type in another language, mandatory accents, mirrored words, fog, one mistake and
+you're out...
+
+```
+score = chips × mult × speed × accuracy²        (speed: 40 wpm = ×1, 80 wpm = ×2)
+```
+
+```bash
+pipx install git+https://github.com/JoelDin/keycap-gambit
+keycap-gambit --lang en
+```
+
+It has no dependencies, procedurally synthesised switch sounds and music, an interface in 4
+languages and typing in 6. The only way to beat ante 8 is to actually get better at typing.
+**Go beat your best wpm.** ⌨️
+
+---
+
+<sub>Fan project inspired by the feel of Balatro and Monkeytype. It is not affiliated with either, and
+all of its content, code, sound and music are original. MIT license.</sub>
