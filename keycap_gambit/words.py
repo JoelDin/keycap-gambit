@@ -188,6 +188,11 @@ policía día río tío frío país baúl café sofá menú bebé morriña
 fuß süß weiß hören können müssen wörter zählen gemüse glück küche brücke
 schlüssel vögel bäume häuser fühlen träume märchen löwe flöte
 """,
+    "it": """
+città perché più così però già là lì caffè virtù università papà tè giù sì può
+felicità novità età libertà verità qualità bontà poiché affinché ventitré lunedì
+martedì venerdì metà falò tribù gioventù pietà realtà
+""",
 }
 
 LEFT_HAND = set("qwertasdfgzxcvb")

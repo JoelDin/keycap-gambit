@@ -18,6 +18,12 @@ DEFAULTS = {
     "stats": {"runs": 0, "wins": 0, "best_ante": 0, "best_wpm": 0.0, "best_hand": 0,
               "hands": 0, "words": 0},
     "unlocked": ["office", "redmech", "bluemech"],
+    "practice": {"board": "rainy75", "switch": None, "layout": None, "show_kb": True,
+                 "test_mode": "time", "test_time": 30, "test_words": 25, "test_punct": False,
+                 "text_caps": True, "text_punct": True, "text_accents": True},
+    "lessons": {},     # lesson id -> {"stars", "wpm", "acc"}
+    "pbs": {},         # test config -> personal best
+    "history": [],     # last typing tests
 }
 
 
@@ -37,8 +43,8 @@ class Save:
             with open(self.path, encoding="utf-8") as f:
                 loaded = json.load(f)
             for k, v in loaded.items():
-                if k == "stats" and isinstance(v, dict):
-                    self.data["stats"].update(v)
+                if isinstance(v, dict) and isinstance(self.data.get(k), dict):
+                    self.data[k].update(v)
                 else:
                     self.data[k] = v
         except (OSError, ValueError):

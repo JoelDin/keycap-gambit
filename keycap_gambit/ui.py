@@ -50,6 +50,13 @@ _SPEC = {
     "fg_green": (84, -1, curses.COLOR_GREEN, -1, curses.A_BOLD),
     "fg_yellow": (227, -1, curses.COLOR_YELLOW, -1, curses.A_BOLD),
     "gadget": (141, -1, curses.COLOR_MAGENTA, -1, curses.A_BOLD),
+    "f_pinky": (16, 182, curses.COLOR_BLACK, curses.COLOR_MAGENTA, 0),
+    "f_ring": (16, 117, curses.COLOR_BLACK, curses.COLOR_BLUE, 0),
+    "f_middle": (16, 156, curses.COLOR_BLACK, curses.COLOR_GREEN, 0),
+    "f_index": (16, 229, curses.COLOR_BLACK, curses.COLOR_YELLOW, 0),
+    "f_thumb": (16, 250, curses.COLOR_BLACK, curses.COLOR_WHITE, 0),
+    "k_target": (231, 202, curses.COLOR_WHITE, curses.COLOR_RED, curses.A_BOLD),
+    "k_wrong": (231, 160, curses.COLOR_WHITE, curses.COLOR_RED, curses.A_BOLD | curses.A_REVERSE),
     "switch": (214, -1, curses.COLOR_YELLOW, -1, curses.A_BOLD),
     "manual": (75, -1, curses.COLOR_CYAN, -1, curses.A_BOLD),
 }

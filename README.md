@@ -13,7 +13,7 @@
 
 <img src="docs/demo.gif" alt="Partida de Keycap Gambit: escribiendo una mano y puntuándola" width="760">
 
-[Jugar ahora](#-jugar-en-30-segundos) · [Cómo se juega](#-cómo-se-juega) · [Contenido](#-contenido) · [English](#-english)
+[Jugar ahora](#-jugar-en-30-segundos) · [Cómo se juega](#-cómo-se-juega) · [Escuela de mecanografía](#-escuela-de-mecanografía) · [Contenido](#-contenido) · [English](#-english)
 
 </div>
 
@@ -25,11 +25,16 @@ texto que escribes contra el reloj, cada palabra bien escrita suma fichas, tu ve
 puntuación y las ciegas jefe te cambian las reglas a mitad de partida.
 
 La única forma de llegar al ante 8 es **escribir mejor**: más rápido, sin fallos y con un teclado bien montado.
+Y para eso trae su propia **escuela de mecanografía**: un curso que te enseña a escribir con los diez
+dedos, tests de velocidad como los de monkeytype y textos para practicar sin parar, sonando como el
+teclado mecánico que elijas.
 
 - 🎹 **7 teclados** (barajas), cada uno con su sonido y su truco.
 - 🔩 **6 switches** (sellos) que instalas en teclas concretas. Cada uno **suena distinto** al pulsarlo.
 - ☠️ **15 ciegas jefe**: escribir en inglés, poner tildes, leer palabras al revés, niebla, un solo error y fuera...
 - 🧰 **16 accesorios de escritorio**: tazas de café, lámparas RGB, un gato que se sube al teclado...
+- 🎓 **Escuela de mecanografía**: curso de 22 lecciones con guía de dedos, test de velocidad por tiempo o por palabras y textos sin parar.
+- ⌨️ **Teclados reales para practicar**: Rainy75, Aula F75, Keychron, HHKB, IBM Model M... con **26 switches** (Cherry, Gateron, Kailh Cocoa, LEOBOG, Topre...).
 - 🎵 **Música y sonidos sintetizados en tiempo real**, sin un solo archivo de audio.
 - 🌍 **Interfaz en 5 idiomas** (gallego incluido) y **7 idiomas para escribir**.
 - 💾 **Guardado automático**: cierra cuando quieras y sigue luego con *Continuar partida*.
@@ -83,6 +88,74 @@ python3 -m keycap_gambit
 | **Tropiezo** | Precisión por debajo del 85 % | 5 × 1 |
 
 <img src="docs/score.svg" alt="Desglose de la puntuación de una mano" width="760">
+
+## 🎓 Escuela de mecanografía
+
+En el menú, **Aprender y practicar** (o directamente `keycap-gambit --practice`) abre la escuela. Aquí no
+hay ciegas ni puntos: solo tú, el teclado y tus ppm.
+
+<img src="docs/lesson.svg" alt="Lección del curso con el teclado coloreado por dedos" width="760">
+
+### Curso de mecanografía (22 lecciones)
+
+Te enseña a escribir **sin mirar el teclado y con los diez dedos**, igual que un curso de toda la vida:
+
+1. **Postura y fila base**: dónde van los índices (los bultitos de la `F` y la `J`) y el resto de dedos.
+2. **Letra a letra**: cada lección añade un par de teclas, primero la fila base, luego la de arriba y la de abajo.
+3. **Palabras reales, mayúsculas, puntuación, tildes y números**, cada cosa con su técnica (Mayús con la mano contraria, tecla de acento antes de la vocal...).
+4. **Ritmo con textos** y un **examen final** (25 ppm y 95 % de precisión para aprobar).
+
+En cada ejercicio ves el teclado **coloreado por dedos**, la siguiente tecla iluminada y una pista del
+tipo `Mayús → meñique izquierdo + P → meñique derecho`. El cursor no avanza si te equivocas, así que
+aprendes la tecla correcta y no una mala costumbre. Al final de cada lección te dice **qué teclas te cuestan
+más** y te da de 1 a 3 estrellas según tu precisión y velocidad. Cuando ya te salga solo, oculta el teclado con `Tab`.
+
+La guía de dedos se adapta a tu **distribución**: español, inglés (US), portugués (PT y BR), francés (AZERTY), alemán (QWERTZ) e italiano.
+
+### Test de velocidad
+
+Como en monkeytype: **por tiempo** (15, 30, 60 o 120 s) o **por número de palabras** (10, 25, 50 o 100), con o
+sin puntuación y mayúsculas. Al acabar ves tus **ppm, precisión, ppm brutas, constancia** y los caracteres
+bien/mal/de más/que faltan, con una gráfica segundo a segundo. Guarda tus **récords** de cada modo y tus últimos resultados.
+
+<img src="docs/results.svg" alt="Resultados de un test de velocidad" width="760">
+
+### Textos sin parar
+
+Textos con sentido (no palabras sueltas) que se encadenan sin fin. Tú decides si llevan **puntuación,
+mayúsculas y tildes**, o si prefieres **solo letras**. Pulsa `Esc` cuando quieras parar y verás tus resultados.
+
+<img src="docs/typing.svg" alt="Escribiendo en el modo de textos sin parar" width="760">
+
+### Teclado y switches
+
+Elige con qué teclado practicas y **cómo suena**. Cada uno viene con sus switches de serie, pero puedes cambiarlos:
+
+| Teclado | Construcción | Switches de serie |
+|---|---|---|
+| Wobkey Rainy75 Pro | aluminio, placa FR4, gasket | Kailh Cocoa |
+| Wobkey Rainy75 Lite | aluminio, placa de PP, gasket | HMX Violet |
+| Epomaker x Aula F75 | plástico, gasket, mucha espuma | LEOBOG Reaper |
+| Keychron V3 Max | plástico, placa de PC, gasket | Gateron Jupiter |
+| Keychron K2 | plástico, placa de acero | Gateron Brown |
+| HHKB Professional | plástico | Topre 45g |
+| IBM Model M | plástico, placa de acero | buckling spring |
+| Oficina / portátil | membrana / tijera | — |
+
+**Switches:** Kailh Cocoa, LEOBOG Reaper y Graywood V3, HMX Violet, Cherry MX Red / Black / Brown / Blue,
+Gateron Yellow / Milky Yellow / Oil King / Ink Black V2 / Jupiter Red / Brown / Blue, Akko Cream Yellow,
+NovelKeys Cream, Holy Panda, Boba U4T y U4 (silencioso), Kailh Box White y Box Jade, Topre, buckling
+spring, membrana y tijera.
+
+<img src="docs/keyboards.svg" alt="Elegir teclado y switches" width="760">
+
+El sonido no son grabaciones: cada pulsación se **sintetiza a partir de las piezas** que suenan en un
+teclado de verdad. El golpe del switch contra el fondo (grave con nylon o POM, más agudo con
+policarbonato), la placa (el aluminio y el acero vibran, el PC y el PP amortiguan), la carcasa (el
+aluminio suena sólido, el plástico hueco si no lleva espuma), el montaje gasket que suaviza el golpe, el
+muelle, el clic de los clicky, los estabilizadores de la barra espaciadora y hasta un poco de eco de la
+habitación. Y como en un teclado real, **la tecla también suena al subir**, unos milisegundos después, y
+cada tecla suena un poco distinta según su fila y su posición.
 
 ## 🧩 Contenido
 
@@ -146,6 +219,7 @@ su precio.
 
 Todo el audio se **sintetiza al vuelo**, sin samples:
 - Cada switch tiene su propio sonido: clic, bump táctil, *thock*, cristal o máquina de escribir. El espacio suena más grave, como un estabilizador.
+- En la escuela de mecanografía el sonido va más allá y simula teclados y switches reales (mira [Teclado y switches](#teclado-y-switches)).
 - Hay cinco temas musicales: el menú (lounge de casino), la tienda (jazz), las pantallas de carga (arpegios), las manos (lo-fi suave) y los jefes (tensión).
 - El mezclador mantiene la latencia muy baja (unos 60 ms en Linux) para que cada tecla suene en cuanto la pulsas.
 
@@ -158,6 +232,7 @@ efectos, no la música. Sin reproductor (por ejemplo en Windows) también se pue
   (o la terminal), al volver aparece **Continuar partida** en el menú.
 - Tus estadísticas (mejor ppm, mejor mano, palabras escritas...) y los teclados desbloqueados se
   guardan al momento, aunque no termines la partida.
+- El progreso del curso, tus récords de velocidad y tu teclado elegido también se guardan.
 - Todo está en `~/.local/share/keycap-gambit/save.json`.
 
 ## 🌍 Idiomas
@@ -177,8 +252,10 @@ efectos, no la música. Sin reproductor (por ejemplo en Windows) también se pue
 | `Esc` | pausa (ver jugadas, ver teclado, opciones) |
 | `←` `→` `↑` `↓` | moverse por menús y tienda |
 
-Opciones de línea de comandos: `--mute`, `--lang es|en|pt|fr|gl`, `--seed N` (para repetir una partida)
-y `--unlock-all`.
+En la escuela: `Tab` reinicia el test (o muestra/oculta el teclado en las lecciones) y `Esc` sale.
+
+Opciones de línea de comandos: `--practice` (abre la escuela de mecanografía), `--mute`,
+`--lang es|en|pt|fr|gl`, `--seed N` (para repetir una partida) y `--unlock-all`.
 
 ## 🛠️ Desarrollo
 
@@ -194,7 +271,10 @@ El código está en `keycap_gambit/`:
 | `content.py` | Teclados, switches, accesorios y jefes |
 | `synth.py` / `audio.py` | Síntesis de sonido y música, y el mezclador en tiempo real |
 | `app.py` / `ui.py` | Pantallas con `curses` |
-| `i18n.py` / `words.py` | Traducciones y listas de palabras |
+| `practice.py` | Pantallas de la escuela de mecanografía |
+| `trainer.py` | Distribuciones de teclado y dedos, lecciones, tests al estilo monkeytype |
+| `keysound.py` | Teclados y switches reales y la síntesis de su sonido |
+| `i18n*.py` / `words.py` / `texts.py` | Traducciones, listas de palabras y textos para practicar |
 
 ¿Ideas? ¿Un jefe nuevo, un accesorio, otro idioma? Abre un *issue* o un *pull request*.
 Añadir un idioma de escritura es añadir una lista de palabras en `words.py`.
@@ -215,7 +295,15 @@ score = chips × mult × speed × accuracy²        (speed: 40 wpm = ×1, 80 wpm
 ```bash
 pipx install git+https://github.com/JoelDin/keycap-gambit
 keycap-gambit --lang en
+keycap-gambit --practice      # straight to the typing school
 ```
+
+It also ships a **typing school**: a 22-lesson touch-typing course with colour-coded fingers and live
+finger hints (QWERTY, AZERTY, QWERTZ, ABNT2...), a monkeytype-style speed test (time or word count, with
+wpm, raw, accuracy, consistency and personal bests) and endless meaningful texts with or without
+punctuation, capitals and accents. You practise on the keyboard of your choice (Wobkey Rainy75, Aula F75,
+Keychron, HHKB, IBM Model M...) with 26 switches (Cherry, Gateron, Kailh Cocoa, LEOBOG, Topre...), all
+synthesised from their materials, including the upstroke.
 
 It has no dependencies, procedurally synthesised switch sounds and music, an interface in 5
 languages and typing in 7. The only way to beat ante 8 is to actually get better at typing.

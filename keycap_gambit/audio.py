@@ -41,9 +41,9 @@ def _stream_commands() -> list[tuple[str, list[str]]]:
 class _Voice:
     __slots__ = ("data", "pos", "gain")
 
-    def __init__(self, data, gain):
+    def __init__(self, data, gain, pos=0):
         self.data = data
-        self.pos = 0
+        self.pos = pos          # negative = starts that many samples in the future
         self.gain = gain
 
 
@@ -190,12 +190,14 @@ class AudioEngine:
             for v in self._voices:
                 d = v.data
                 start = v.pos
-                end = min(len(d), start + n)
+                o = -start if start < 0 else 0          # where in this block it begins
+                db = start if start > 0 else 0          # where in the sound we are
+                count = min(n - o, len(d) - db)
                 g = v.gain * sv
-                for i in range(end - start):
-                    out[i] += d[start + i] * g
-                v.pos = end
-                if end < len(d):
+                for i in range(count):
+                    out[o + i] += d[db + i] * g
+                v.pos = start + n
+                if v.pos < len(d):
                     alive.append(v)
             self._voices = alive
         pcm = array.array("h", [32767 if s > 32767 else -32767 if s < -32767 else int(s) for s in out])
@@ -255,6 +257,19 @@ class AudioEngine:
             if len(self._voices) > 24:
                 self._voices.pop(0)
             self._voices.append(_Voice(data, gain))
+
+    def play_pcm(self, data: array.array, gain: float = 1.0, delay: float = 0.0) -> None:
+        """Play a ready-made sound, optionally ``delay`` seconds from now."""
+        if not self.active:
+            return
+        if self._file_mode:
+            if delay <= 0:
+                self._play_file("pcm", data, gain)
+            return
+        with self._lock:
+            if len(self._voices) > 32:
+                self._voices.pop(0)
+            self._voices.append(_Voice(data, gain, -int(delay * SR)))
 
     def _play_file(self, name, data, gain) -> None:
         path = os.path.join(self._tmpdir, f"{name}-{id(data)}.wav")

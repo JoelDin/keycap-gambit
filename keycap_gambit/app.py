@@ -65,15 +65,16 @@ class Menu:
             return self.items[self.i]
         return None
 
-    def draw(self, win, y: int, labels: dict[str, str] | None = None, width: int = 28) -> None:
+    def draw(self, win, y: int, labels: dict[str, str] | None = None, width: int = 28,
+             gap: int = 2) -> None:
         w = win.getmaxyx()[1]
         x = (w - width) // 2
         for n, item in enumerate(self.items):
             label = labels.get(item, item) if labels else item
             if n == self.i:
-                put(win, y + n * 2, x, f" ▶ {label}".ljust(width), A("sel"))
+                put(win, y + n * gap, x, f" ▶ {label}".ljust(width), A("sel"))
             else:
-                put(win, y + n * 2, x, f"   {label}".ljust(width), A("text"))
+                put(win, y + n * gap, x, f"   {label}".ljust(width), A("text"))
 
 
 # ======================================================================= app
@@ -93,12 +94,19 @@ class App:
         self.audio = AudioEngine(enabled=self.save["sound"] and not args.mute,
                                  sfx_vol=self.save["sfx_vol"], music_vol=self.save["music_vol"])
         self.run: Run | None = None
+        self.keyplayer = None
         self.running = True
         self.overlays: list[Screen] = []
         self.toast_text = ""
         self.toast_until = 0.0
         self.toast_attr = "accent"
         self.screen: Screen = LangPickScreen(self) if not self.save["ui_lang"] else BootScreen(self)
+        if getattr(args, "debug_screen", None) and self.save["ui_lang"]:
+            from . import practice as P
+            screens = {"practice": P.PracticeHubScreen, "course": P.CourseScreen,
+                       "test": P.TestSetupScreen, "text": P.TextSetupScreen,
+                       "sound": P.KeyboardSetupScreen}
+            self.screen = screens[args.debug_screen](self)
         self.screen.enter()
 
     # ------------------------------------------------------------- navigation
@@ -349,7 +357,7 @@ class MenuScreen(Screen):
     def __init__(self, app):
         super().__init__(app)
         self.saved = app.save.saved_run()
-        items = ["new", "howto", "stats", "options", "quit"]
+        items = ["new", "practice", "howto", "stats", "options", "quit"]
         self.menu = Menu((["continue"] if self.saved else []) + items)
         self.rain = [(random.randint(0, 200), random.random() * 30, random.choice(SUITS + "QWERTYASDF"))
                      for _ in range(28)]
@@ -362,6 +370,9 @@ class MenuScreen(Screen):
             self.app.resume_run()
         elif choice == "new":
             self.app.goto(KeyboardSelectScreen(self.app))
+        elif choice == "practice":
+            from .practice import PracticeHubScreen
+            self.app.goto(PracticeHubScreen(self.app))
         elif choice == "howto":
             self.app.goto(HowToScreen(self.app))
         elif choice == "stats":
@@ -380,8 +391,10 @@ class MenuScreen(Screen):
         center(win, 6, t("tagline"), A("dim"))
         center(win, 7, "♠ ♥ ♦ ♣", A("title"))
         labels = {"new": t("menu.new"), "howto": t("menu.howto"), "stats": t("menu.stats"),
-                  "options": t("menu.options"), "quit": t("menu.quit"), "continue": t("menu.continue")}
-        self.menu.draw(win, 10, labels, 26)
+                  "options": t("menu.options"), "quit": t("menu.quit"), "continue": t("menu.continue"),
+                  "practice": t("menu.practice")}
+        gap = 2 if 10 + len(self.menu.items) * 2 <= h - 3 else 1
+        self.menu.draw(win, 10, labels, 28, gap)
         if self.saved:
             r = self.saved["run"]
             info = f"Ante {r.get('ante', 1)} · {t('kb.' + r.get('keyboard', 'office'))} · ${r.get('money', 0)}"
@@ -1654,7 +1667,11 @@ def parse_args(argv=None):
     p.add_argument("--lang", choices=UI_LANGS, help="interface language")
     p.add_argument("--unlock-all", action="store_true", help="unlock every keyboard")
     p.add_argument("--seed", type=int, help="fixed random seed for the run")
+    p.add_argument("--practice", dest="debug_screen", action="store_const", const="practice",
+                   help="open the typing school (course, speed test, texts) directly")
     p.add_argument("--version", action="version", version=f"keycap-gambit {__version__}")
+    p.add_argument("--debug-screen", choices=["practice", "course", "test", "text", "sound"],
+                   help=argparse.SUPPRESS)
     p.add_argument("--debug-ante", type=int, help=argparse.SUPPRESS)
     p.add_argument("--debug-boss", help=argparse.SUPPRESS)
     p.add_argument("--debug-money", type=int, help=argparse.SUPPRESS)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .i18n_gl import GL
+from .i18n_practice import P
 
 UI_LANGS = ["es", "en", "pt", "fr", "gl"]
 _IDX = {lang: i for i, lang in enumerate(UI_LANGS)}
@@ -509,6 +510,8 @@ S: dict[str, tuple] = {
 
 # Galician lives in its own module; append it as the 5th column (Spanish as fallback).
 S = {k: v + (GL.get(k, v[0]),) for k, v in S.items()}
+# The typing school brings its own five columns.
+S.update(P)
 
 
 def set_lang(lang: str) -> None:
