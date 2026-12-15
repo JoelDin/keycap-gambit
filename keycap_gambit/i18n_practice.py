@@ -19,6 +19,7 @@ P: dict[str, tuple] = {
     "ws.kb_size": ("Tamaño", "Size", "Tamanho", "Taille", "Tamaño"),
     "ws.kb_theme": ("Colores", "Colours", "Cores", "Couleurs", "Cores"),
     "ws.kb_art": ("Dibujo", "Drawing", "Desenho", "Dessin", "Debuxo"),
+    "ws.sound": ("Switches (sonido)", "Switches (sound)", "Switches (som)", "Switches (son)", "Switches (son)"),
     "ws.layout": ("Idioma de las teclas", "Key legends", "Idioma das teclas", "Langue des touches",
                   "Idioma das teclas"),
     "ws.kb_game": ("Teclado en la partida", "Keyboard in a run", "Teclado na partida", "Clavier en partie",

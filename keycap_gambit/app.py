@@ -97,7 +97,7 @@ class App:
         self.keyplayer = None
         # real key down / up events (kitty keyboard protocol), for the keyboard sounds
         self.kitty = False
-        if not getattr(args, "no_kitty", False) and kbproto.likely_supported():
+        if not getattr(args, "no_kitty", False) and sys.platform != "win32" and kbproto.likely_supported():
             try:
                 self.kitty = kbproto.probe(scr)
             except Exception:
@@ -201,6 +201,11 @@ class App:
                     self.running = False
                     break
                 if nk == "RESIZE":
+                    if sys.platform == "win32" and hasattr(curses, "resize_term"):
+                        try:
+                            curses.resize_term(0, 0)       # PDCurses: pick up the new console size
+                        except curses.error:
+                            pass
                     continue
                 target = self.overlays[-1] if self.overlays else self.screen
                 target.key(nk, now)
@@ -434,12 +439,15 @@ class MenuScreen(Screen):
         labels = {"new": t("menu.new"), "howto": t("menu.howto"), "stats": t("menu.stats"),
                   "options": t("menu.options"), "quit": t("menu.quit"), "continue": t("menu.continue"),
                   "practice": t("menu.practice"), "workshop": t("menu.workshop")}
-        gap = 2 if 10 + len(self.menu.items) * 2 <= h - 3 else 1
-        self.menu.draw(win, 10, labels, 28, gap)
+        top = 12 if self.saved else 11
+        if top + len(self.menu.items) * 2 > h - 3:
+            top = 11 if self.saved else 10
+        gap = 2 if top + len(self.menu.items) * 2 <= h - 3 else 1
+        self.menu.draw(win, top, labels, 28, gap)
         if self.saved:
             r = self.saved["run"]
             info = f"Ante {r.get('ante', 1)} · {t('kb.' + r.get('keyboard', 'office'))} · ${r.get('money', 0)}"
-            center(win, 9, info, A("faint"))
+            center(win, top - 2, info, A("faint"))
         center(win, h - 2, t("menu.hint"), A("dim"))
         backend = self.app.audio.backend if self.app.audio.active else "—"
         put(win, h - 1, 1, f"v{__version__} · ♪ {backend}", A("faint"))

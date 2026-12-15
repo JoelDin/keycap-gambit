@@ -498,8 +498,8 @@ TRACKS = {
 
 
 def cache_dir() -> str:
-    base = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
-    return os.path.join(base, "keycap-gambit", f"music-v{SYNTH_VERSION}")
+    from .save import app_dir
+    return os.path.join(app_dir("cache"), f"music-v{SYNTH_VERSION}")
 
 
 def render_all(directory: str) -> None:

@@ -10,7 +10,7 @@ from . import trainer as TR
 from . import ui
 from .app import Screen
 from .i18n import t
-from .practice import _cycle, keys_of, layout_of, prefs
+from .practice import _cycle, keys_of, layout_of, pack_label, prefs
 from .ui import A, center, put
 
 
@@ -87,7 +87,7 @@ class WorkshopScreen(Screen):
         self.back = back
         self.focus = 0
         self.flash: dict = {}
-        self.held: set = set()
+        self.held: dict = {}       # real key down (kitty) -> when
         self.keys = keys_of(app)
         p = prefs(app)
         p.setdefault("kb_model", "custom")
@@ -97,7 +97,7 @@ class WorkshopScreen(Screen):
         out = ["kb_model"]
         if (p.get("kb_model") or "custom") == "custom":
             out += ["kb_size", "kb_theme", "kb_art"]
-        return out + ["layout", "kb_game", "game_sound"]
+        return out + ["sound", "layout", "kb_game", "game_sound"]
 
     def value(self, row: str) -> str:
         p = prefs(self.app)
@@ -111,6 +111,9 @@ class WorkshopScreen(Screen):
             return t("wsa." + self._art())
         if row == "layout":
             return layout_of(self.app).name
+        if row == "sound":
+            i = KS.info(p.get("sound"))
+            return f"{pack_label(i)} · {t('sdk.' + (i.kind or 'other'))}" if i else "—"
         if row == "kb_game":
             return t("ws.yes_design") if p.get("kb_game", True) else t("ws.no_design")
         if row == "game_sound":
@@ -143,10 +146,25 @@ class WorkshopScreen(Screen):
         elif row == "layout":
             p["layout"] = _cycle(TR.LAYOUT_IDS, layout_of(self.app).id, d)
             keys_of(self.app)
+        elif row == "sound":
+            ids = [i.id for i in KS.catalogue()]
+            cur = KS.info(p.get("sound"))
+            if ids:
+                p["sound"] = _cycle(ids, cur.id if cur else ids[0], d)
+                keys_of(self.app)
+                self.demo()
         elif row == "kb_game":
             p[row] = not p.get(row, True)
         elif row == "game_sound":
             p[row] = "game" if p.get(row) == "keyboard" else "keyboard"
+
+    def demo(self) -> None:
+        if self.keys.wait(0.6):
+            if self.keys.live:
+                self.keys.down("KeyF")
+                self.keys.up("KeyF")
+            else:
+                self.keys.press("f")
 
     def _art_was_default(self, theme: str) -> bool:
         p = prefs(self.app)
@@ -183,11 +201,13 @@ class WorkshopScreen(Screen):
 
     def key_event(self, ev) -> None:
         """Real key down / up (kitty): the key stays lit while it is held."""
+        import time
+
         from . import kbproto
-        if ev.kind == kbproto.PRESS:
-            self.held.add(ev.code)
+        if ev.kind in (kbproto.PRESS, kbproto.REPEAT):
+            self.held[ev.code] = time.monotonic()
         elif ev.kind == kbproto.RELEASE:
-            self.held.discard(ev.code)
+            self.held.pop(ev.code, None)
 
     # ----------------------------------------------------------------- draw
     def draw(self, win, now):
@@ -208,8 +228,11 @@ class WorkshopScreen(Screen):
         top = 4 + len(rows)
         d = design_of(self.app)
         colors = {c: KD.FLASH for c, until in self.flash.items() if until > now}
-        for c in self.held:
-            colors[c] = KD.FLASH
+        for c, since in list(self.held.items()):
+            if now - since > 3.0:          # its release never came (focus moved away): let it go
+                self.held.pop(c, None)
+            else:
+                colors[c] = KD.FLASH
         room = h - 2 - top
         got = KD.fit(d, room, w - 2)
         if got is None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 
 from . import content as C
 
@@ -28,12 +29,25 @@ DEFAULTS = {
 }
 
 
+def app_dir(kind: str = "data") -> str:
+    """Where the game keeps its files: XDG folders on Linux / macOS, AppData on Windows."""
+    xdg = os.environ.get("XDG_CACHE_HOME" if kind == "cache" else "XDG_DATA_HOME")
+    if xdg:
+        return os.path.join(xdg, "keycap-gambit")
+    home = os.path.expanduser("~")
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA" if kind == "cache" else "APPDATA") or home
+        return os.path.join(base, "keycap-gambit", "cache") if kind == "cache" else os.path.join(base, "keycap-gambit")
+    if kind == "cache":
+        return os.path.join(home, ".cache", "keycap-gambit")
+    return os.path.join(home, ".local", "share", "keycap-gambit")
+
+
 def data_path() -> str:
     override = os.environ.get("KG_SAVE")
     if override:
         return override
-    base = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
-    return os.path.join(base, "keycap-gambit", "save.json")
+    return os.path.join(app_dir(), "save.json")
 
 
 class Save:

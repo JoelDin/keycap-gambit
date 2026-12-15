@@ -34,6 +34,7 @@ import os
 import random
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import wave
@@ -168,11 +169,18 @@ DEFAULT = "mv-eg-oreo"
 
 
 def user_dirs() -> list[str]:
+    from .save import app_dir
     home = os.path.expanduser("~")
     data = os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
-    return [os.path.join(data, "keycap-gambit", "soundpacks"),
+    dirs = [os.path.join(app_dir(), "soundpacks"),
             os.path.join(data, "mechvibes", "soundpacks", "keyboard"),
             os.path.join(home, ".config", "Mechvibes", "custom")]
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        dirs.append(os.path.join(appdata, "Mechvibes", "custom"))
+    if sys.platform == "darwin":
+        dirs.append(os.path.join(home, "Library", "Application Support", "Mechvibes", "custom"))
+    return dirs
 
 
 def _user_packs() -> list[PackInfo]:
@@ -569,8 +577,8 @@ def convert_kbsim(folder: str) -> dict:
 
 
 def _cache_dir() -> str:
-    base = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
-    return os.path.join(base, "keycap-gambit", "soundpacks")
+    from .save import app_dir
+    return os.path.join(app_dir("cache"), "soundpacks")
 
 
 def load_user(path: str) -> Pack:

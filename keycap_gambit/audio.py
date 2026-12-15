@@ -2,8 +2,9 @@
 
 Linux: talks to PulseAudio / PipeWire directly through libpulse-simple with a
 ~20 ms buffer, so key sounds come out the instant you type. Without it, pipes
-raw PCM into pacat / pw-cat / aplay. macOS: `afplay` with small WAV files
-(higher latency). Anything else, or no player found: silent, the game works.
+raw PCM into pacat / pw-cat / aplay. macOS: an AudioQueue (CoreAudio) with a few
+small buffers, or `afplay` as a last resort. Windows: WinMM waveOut with a few small
+buffers. All through ctypes: no dependencies. No player found: silent, the game works.
 """
 
 from __future__ import annotations
@@ -92,6 +93,173 @@ class _Pulse:
             self.s = None
 
 
+class _WaveOut:
+    """Windows: WinMM waveOut stream with a few small buffers; an event wakes us when one is free."""
+
+    def __init__(self, rate: int, name: str, block: int, channels: int = 1):
+        from ctypes import wintypes
+        winmm = ctypes.WinDLL("winmm")
+        k32 = ctypes.WinDLL("kernel32")
+
+        class WAVEFORMATEX(ctypes.Structure):
+            _fields_ = [("wFormatTag", wintypes.WORD), ("nChannels", wintypes.WORD),
+                        ("nSamplesPerSec", wintypes.DWORD), ("nAvgBytesPerSec", wintypes.DWORD),
+                        ("nBlockAlign", wintypes.WORD), ("wBitsPerSample", wintypes.WORD),
+                        ("cbSize", wintypes.WORD)]
+
+        class WAVEHDR(ctypes.Structure):
+            _fields_ = [("lpData", ctypes.c_void_p), ("dwBufferLength", wintypes.DWORD),
+                        ("dwBytesRecorded", wintypes.DWORD), ("dwUser", ctypes.c_size_t),
+                        ("dwFlags", wintypes.DWORD), ("dwLoops", wintypes.DWORD),
+                        ("lpNext", ctypes.c_void_p), ("reserved", ctypes.c_size_t)]
+
+        self.winmm, self.k32, self.HDR = winmm, k32, WAVEHDR
+        winmm.waveOutOpen.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_uint,
+                                      ctypes.POINTER(WAVEFORMATEX), ctypes.c_size_t, ctypes.c_size_t,
+                                      wintypes.DWORD]
+        winmm.waveOutPrepareHeader.argtypes = [ctypes.c_void_p, ctypes.POINTER(WAVEHDR), ctypes.c_uint]
+        winmm.waveOutUnprepareHeader.argtypes = [ctypes.c_void_p, ctypes.POINTER(WAVEHDR), ctypes.c_uint]
+        winmm.waveOutWrite.argtypes = [ctypes.c_void_p, ctypes.POINTER(WAVEHDR), ctypes.c_uint]
+        winmm.waveOutReset.argtypes = [ctypes.c_void_p]
+        winmm.waveOutClose.argtypes = [ctypes.c_void_p]
+        k32.CreateEventW.restype = ctypes.c_void_p
+        k32.CreateEventW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, ctypes.c_void_p]
+        k32.WaitForSingleObject.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+        k32.CloseHandle.argtypes = [ctypes.c_void_p]
+        fmt = WAVEFORMATEX(1, channels, rate, rate * 2 * channels, 2 * channels, 16, 0)
+        self.event = k32.CreateEventW(None, False, False, None)
+        self.h = ctypes.c_void_p()
+        err = winmm.waveOutOpen(ctypes.byref(self.h), 0xFFFFFFFF, ctypes.byref(fmt), self.event, 0,
+                                0x00050000)                       # WAVE_MAPPER, CALLBACK_EVENT
+        if err:
+            k32.CloseHandle(self.event)
+            raise OSError(f"waveOutOpen error {err}")
+        self.size = block * 2 * channels
+        self.n = max(4, round(0.04 * rate / block))                 # ~40 ms queued
+        self.latency_s = self.n * block / rate
+        self.bufs = [ctypes.create_string_buffer(self.size) for _ in range(self.n)]
+        self.hdrs = []
+        for b in self.bufs:
+            hdr = WAVEHDR(ctypes.cast(b, ctypes.c_void_p), self.size, 0, 0, 0, 0, None, 0)
+            winmm.waveOutPrepareHeader(self.h, ctypes.byref(hdr), ctypes.sizeof(hdr))
+            hdr.dwFlags |= 1                                        # WHDR_DONE: free to fill
+            self.hdrs.append(hdr)
+        self.i = 0
+
+    def write(self, data: bytes) -> None:
+        hdr = self.hdrs[self.i]
+        waited = 0
+        while not hdr.dwFlags & 1:                                  # still playing
+            self.k32.WaitForSingleObject(self.event, 50)
+            waited += 1
+            if waited > 40:
+                raise OSError("audio device stopped")
+        n = min(len(data), self.size)
+        ctypes.memmove(self.bufs[self.i], data, n)
+        hdr.dwBufferLength = n
+        hdr.dwFlags &= ~1
+        if self.winmm.waveOutWrite(self.h, ctypes.byref(hdr), ctypes.sizeof(hdr)):
+            raise OSError("waveOutWrite failed")
+        self.i = (self.i + 1) % self.n
+
+    def latency(self) -> float:
+        return self.latency_s
+
+    def close(self) -> None:
+        if self.h:
+            self.winmm.waveOutReset(self.h)
+            for hdr in self.hdrs:
+                self.winmm.waveOutUnprepareHeader(self.h, ctypes.byref(hdr), ctypes.sizeof(hdr))
+            self.winmm.waveOutClose(self.h)
+            self.k32.CloseHandle(self.event)
+            self.h = None
+
+
+class _AudioQueue:
+    """macOS: a CoreAudio AudioQueue fed with a few small buffers (low latency, no afplay)."""
+
+    def __init__(self, rate: int, name: str, block: int, channels: int = 1):
+        path = ctypes.util.find_library("AudioToolbox") or \
+            "/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox"
+        lib = ctypes.CDLL(path)
+
+        class ASBD(ctypes.Structure):
+            _fields_ = [("mSampleRate", ctypes.c_double), ("mFormatID", ctypes.c_uint32),
+                        ("mFormatFlags", ctypes.c_uint32), ("mBytesPerPacket", ctypes.c_uint32),
+                        ("mFramesPerPacket", ctypes.c_uint32), ("mBytesPerFrame", ctypes.c_uint32),
+                        ("mChannelsPerFrame", ctypes.c_uint32), ("mBitsPerChannel", ctypes.c_uint32),
+                        ("mReserved", ctypes.c_uint32)]
+
+        class AQBuffer(ctypes.Structure):
+            _fields_ = [("mAudioDataBytesCapacity", ctypes.c_uint32), ("mAudioData", ctypes.c_void_p),
+                        ("mAudioDataByteSize", ctypes.c_uint32), ("mUserData", ctypes.c_void_p),
+                        ("mPacketDescriptionCapacity", ctypes.c_uint32),
+                        ("mPacketDescriptions", ctypes.c_void_p), ("mPacketDescriptionCount", ctypes.c_uint32)]
+
+        CB = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(AQBuffer))
+        lib.AudioQueueNewOutput.argtypes = [ctypes.POINTER(ASBD), CB, ctypes.c_void_p, ctypes.c_void_p,
+                                            ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(ctypes.c_void_p)]
+        lib.AudioQueueAllocateBuffer.argtypes = [ctypes.c_void_p, ctypes.c_uint32,
+                                                 ctypes.POINTER(ctypes.POINTER(AQBuffer))]
+        lib.AudioQueueEnqueueBuffer.argtypes = [ctypes.c_void_p, ctypes.POINTER(AQBuffer), ctypes.c_uint32,
+                                                ctypes.c_void_p]
+        lib.AudioQueueStart.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        lib.AudioQueueStop.argtypes = [ctypes.c_void_p, ctypes.c_bool]
+        lib.AudioQueueDispose.argtypes = [ctypes.c_void_p, ctypes.c_bool]
+        for f in ("AudioQueueNewOutput", "AudioQueueAllocateBuffer", "AudioQueueEnqueueBuffer",
+                  "AudioQueueStart", "AudioQueueStop", "AudioQueueDispose"):
+            getattr(lib, f).restype = ctypes.c_int32
+        self.lib = lib
+        self.cond = threading.Condition()
+        self.free: list = []
+        self._cb = CB(self._done)                                   # keep it alive
+        fmt = ASBD(float(rate), 0x6C70636D, 4 | 8, 2 * channels, 1, 2 * channels, channels, 16, 0)
+        self.q = ctypes.c_void_p()
+        st = lib.AudioQueueNewOutput(ctypes.byref(fmt), self._cb, None, None, None, 0, ctypes.byref(self.q))
+        if st:
+            raise OSError(f"AudioQueueNewOutput error {st}")
+        self.size = block * 2 * channels
+        n = max(3, round(0.03 * rate / block))                      # ~30 ms queued
+        self.latency_s = n * block / rate + 0.01
+        for _ in range(n):
+            buf = ctypes.POINTER(AQBuffer)()
+            if lib.AudioQueueAllocateBuffer(self.q, self.size, ctypes.byref(buf)):
+                raise OSError("AudioQueueAllocateBuffer failed")
+            self.free.append(buf)
+        self.started = False
+        self.queued = 0
+
+    def _done(self, _user, _q, buf) -> None:
+        with self.cond:
+            self.free.append(buf)
+            self.cond.notify()
+
+    def write(self, data: bytes) -> None:
+        with self.cond:
+            if not self.free and not self.cond.wait_for(lambda: self.free, timeout=2.0):
+                raise OSError("audio device stopped")
+            buf = self.free.pop(0)
+        n = min(len(data), self.size)
+        ctypes.memmove(buf.contents.mAudioData, data, n)
+        buf.contents.mAudioDataByteSize = n
+        if self.lib.AudioQueueEnqueueBuffer(self.q, buf, 0, None):
+            raise OSError("AudioQueueEnqueueBuffer failed")
+        self.queued += 1
+        if not self.started and self.queued >= 2:
+            if self.lib.AudioQueueStart(self.q, None):
+                raise OSError("AudioQueueStart failed")
+            self.started = True
+
+    def latency(self) -> float:
+        return self.latency_s
+
+    def close(self) -> None:
+        if self.q:
+            self.lib.AudioQueueStop(self.q, True)
+            self.lib.AudioQueueDispose(self.q, True)
+            self.q = None
+
+
 def write_wav(path: str, pcm: array.array, rate: int, channels: int = 1) -> None:
     with wave.open(path, "wb") as w:
         w.setnchannels(channels)
@@ -132,7 +300,7 @@ class Mixer:
         self._lock = threading.Lock()
         self._voices: list[_Voice] = []
         self._proc = None
-        self._pulse = None
+        self._dev = None
         self._out = None
         self._running = False
         self._thread = None
@@ -156,12 +324,12 @@ class Mixer:
         if sys.platform.startswith("linux") or "bsd" in sys.platform:
             if not os.environ.get("KG_NO_PULSE"):
                 try:
-                    self._pulse = _Pulse(self.rate, self.name, self.block, self.channels)
+                    self._dev = _Pulse(self.rate, self.name, self.block, self.channels)
                     self.backend = "pulse"
                     self._start_thread()
                     return
                 except (OSError, AttributeError):
-                    self._pulse = None
+                    self._dev = None
             for name, cmd in _stream_commands(self.rate, self.name, self.channels):
                 if shutil.which(cmd[0]) is None:
                     continue
@@ -182,6 +350,15 @@ class Mixer:
                 self.backend = name
                 self._start_thread()
                 return
+        native = {"win32": ("winmm", _WaveOut), "darwin": ("coreaudio", _AudioQueue)}.get(sys.platform)
+        if native and not os.environ.get("KG_NO_NATIVE_AUDIO"):
+            try:
+                self._dev = native[1](self.rate, self.name, self.block, self.channels)
+                self.backend = native[0]
+                self._start_thread()
+                return
+            except (OSError, AttributeError, ValueError):
+                self._dev = None
         if sys.platform == "darwin" and shutil.which("afplay"):
             self._file_mode = True
             self.backend = "afplay"
@@ -282,10 +459,10 @@ class Mixer:
 
     def _loop(self) -> None:
         n = self.block
-        if self._pulse is not None:
+        if self._dev is not None:
             while self._running:
                 try:
-                    self._pulse.write(self._mix(n))
+                    self._dev.write(self._mix(n))
                 except OSError:
                     self._running = False
                     self.backend = None
@@ -318,7 +495,7 @@ class Mixer:
         return self.enabled and self.backend is not None
 
     def latency(self) -> float | None:
-        return self._pulse.latency() if self._pulse is not None else None
+        return self._dev.latency() if self._dev is not None else None
 
     def play_pcm(self, data: array.array, gain: float = 1.0, delay: float = 0.0, pan: float = 0.0,
                  tag=None) -> None:
@@ -359,9 +536,9 @@ class Mixer:
         self._running = False
         if self._thread:
             self._thread.join(timeout=0.5)
-        if self._pulse is not None:
-            self._pulse.close()
-            self._pulse = None
+        if self._dev is not None:
+            self._dev.close()
+            self._dev = None
         if self._proc:
             try:
                 self._proc.stdin.close()

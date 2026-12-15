@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import curses
 import os
+import sys
 import textwrap
 import unicodedata
 
@@ -73,7 +74,7 @@ def init_colors() -> None:
         pass
     rich = getattr(curses, "COLORS", 8) >= 256
     try:
-        exact = rich and curses.can_change_color() and not os.environ.get("KG_NO_TRUECOLOR")
+        exact = rich and curses.can_change_color() and palette_works()
     except curses.error:
         exact = False
     if exact:
@@ -104,6 +105,21 @@ _xterm_cache: dict = {}
 _TRUE: list = []          # palette slots we may redefine (terminals that can change colours)
 _true_next = [0]
 palette_changed = [False]
+
+
+def palette_works(env=None) -> bool:
+    """Terminals known to really repaint when a palette colour is redefined (OSC 4). Others
+    (macOS Terminal, tmux, Windows consoles...) say they can and then ignore it."""
+    env = os.environ if env is None else env
+    if env.get("KG_TRUECOLOR"):
+        return env["KG_TRUECOLOR"] != "0"
+    if sys.platform == "win32" or env.get("TMUX") or env.get("STY"):
+        return False
+    term = env.get("TERM", "")
+    prog = env.get("TERM_PROGRAM", "")
+    return bool(env.get("KITTY_WINDOW_ID") or "kitty" in term or "foot" in term or "alacritty" in term
+                or "ghostty" in term or env.get("GHOSTTY_RESOURCES_DIR") or env.get("WEZTERM_PANE")
+                or prog in ("WezTerm", "iTerm.app", "ghostty") or env.get("VTE_VERSION"))
 
 
 def hex_rgb(h: str) -> tuple:
