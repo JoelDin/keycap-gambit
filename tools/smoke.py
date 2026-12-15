@@ -22,13 +22,16 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 def check_audio() -> None:
     from keycap_gambit import audio, keysound
+    print("opening the audio output...")
     m = audio.Mixer(44100, channels=2, name="smoke")
     print("audio backend:", m.backend, "latency:", m.latency())
     pack = keysound.load(keysound.info(None))
     for i in range(6):
         m.play_pcm(pack.keys["KeyA"][0], 0.5, delay=i * 0.05, pan=-0.5 + i * 0.2)
     time.sleep(0.6)
+    print("closing...")
     m.close()
+    print("closed")
     eng = audio.AudioEngine(True, 0.5, 0.5)
     print("game audio backend:", eng.backend)
     eng.play("select")
@@ -156,6 +159,9 @@ def windows_checks() -> None:
 
 
 if __name__ == "__main__":
+    import faulthandler
+    faulthandler.dump_traceback_later(150, exit=True)       # a hang prints where every thread is
+    sys.stdout.reconfigure(line_buffering=True)
     check_audio()
     if sys.platform == "win32":
         windows_checks()

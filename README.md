@@ -2,375 +2,373 @@
 
 # ⌨️ KEYCAP GAMBIT
 
-### Un roguelike de mecanografía para tu terminal
+### A typing roguelike for your terminal
 
-**Tus teclados son barajas. Tus switches son sellos. Tus dedos son la única estrategia.**
+**Your keyboards are decks. Your switches are seals. Your fingers are the only strategy.**
 
 [![tests](https://github.com/JoelDin/keycap-gambit/actions/workflows/tests.yml/badge.svg)](https://github.com/JoelDin/keycap-gambit/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
-![Dependencias](https://img.shields.io/badge/dependencias-0-brightgreen)
-![Licencia](https://img.shields.io/badge/licencia-MIT-yellow)
+![Platforms](https://img.shields.io/badge/Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-supported-informational)
+![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
+![License](https://img.shields.io/badge/license-MIT-yellow)
 
-<img src="docs/demo.gif" alt="Partida de Keycap Gambit: escribiendo una mano y puntuándola" width="760">
+<img src="docs/demo.gif" alt="Keycap Gambit: typing a hand and scoring it" width="760">
 
-[Jugar ahora](#-jugar-en-30-segundos) · [Cómo se juega](#-cómo-se-juega) · [Escuela de mecanografía](#-escuela-de-mecanografía) · [Taller de teclados](#-taller-de-teclados) · [Contenido](#-contenido) · [English](#-english)
+[Play now](#-play-in-30-seconds) · [How to play](#-how-to-play) · [Typing school](#-typing-school) · [Keyboard workshop](#%EF%B8%8F-keyboard-workshop) · [Content](#-content) · [Leer en español](README.es.md)
 
 </div>
 
 ---
 
-¿Te gusta hacer tests de velocidad en **monkeytype**? ¿Te has pasado horas con un roguelike de cartas
-como **Balatro** diciendo *"una partida más"*? **Keycap Gambit** junta las dos cosas: cada mano es un
-texto que escribes contra el reloj, cada palabra bien escrita suma fichas, tu velocidad multiplica la
-puntuación y las ciegas jefe te cambian las reglas a mitad de partida.
+Love chasing your best score on **monkeytype**? Lost whole nights to a deck-building roguelike like
+**Balatro**, whispering *"just one more run"*? **Keycap Gambit** is both at once: every hand is a short
+text you type against the clock, every correct word scores chips, your speed multiplies everything, and
+boss blinds change the rules halfway through the run.
 
-La única forma de llegar al ante 8 es **escribir mejor**: más rápido, sin fallos y con un teclado bien montado.
-Y para eso trae su propia **escuela de mecanografía**: un curso que te enseña a escribir con los diez
-dedos, tests de velocidad como los de monkeytype y textos para practicar sin parar, sonando como el
-teclado mecánico que elijas.
+The only way to reach ante 8 is to **actually type better**: faster, cleaner, and on a well-built
+keyboard. That's why it comes with its own **typing school**: a touch-typing course, monkeytype-style
+speed tests and endless texts, all sounding like the mechanical keyboard you pick.
 
-- 🎹 **7 teclados** (barajas), cada uno con su sonido y su truco.
-- 🔩 **6 switches** (sellos) que instalas en teclas concretas. Cada uno **suena distinto** al pulsarlo.
-- ☠️ **15 ciegas jefe**: escribir en inglés, poner tildes, leer palabras al revés, niebla, un solo error y fuera...
-- 🧰 **16 accesorios de escritorio**: tazas de café, lámparas RGB, un gato que se sube al teclado...
-- 🎓 **Escuela de mecanografía**: curso de 22 lecciones con guía de dedos, test de velocidad por tiempo o por palabras y textos sin parar.
-- ⌨️ **49 grabaciones reales de teclados** para practicar (Cherry MX, Gateron, Holy Panda, NovelKeys Cream, Kailh Box, HHKB Topre, IBM Model M y F, Alps, máquina de escribir...), con **bajada y subida de verdad** en kitty, y puedes añadir cualquier pack de Mechvibes.
-- 🛠️ **Taller de teclados**: monta el tuyo (60 %, 65 %, 75 %, TKL o 100 %, 12 combinaciones de colores y un dibujito encima) o elige uno famoso (HP Victus 16, Keychron K3, Aula F75, HHKB, Model M, ThinkPad...), con las teclas en tu idioma. Sale también en la partida.
-- 🎵 **Música sintetizada en tiempo real** y sonido con latencia mínima.
-- 🌍 **Interfaz en 5 idiomas** (gallego incluido) y **7 idiomas para escribir**.
-- 💾 **Guardado automático**: cierra cuando quieras y sigue luego con *Continuar partida*.
-- 📦 **Cero dependencias**: solo Python y una terminal.
+- 🎹 **7 keyboards** (decks), each with its own sound and its own trick.
+- 🔩 **6 switches** (seals) you install on specific keys. Every one of them **sounds different**.
+- ☠️ **15 boss blinds**: type in a foreign language, mandatory accents, mirrored words, fog, one mistake and you're out...
+- 🧰 **16 desk gadgets**: coffee mugs, RGB lamps, a cat that walks across your keyboard...
+- 🎓 **Typing school**: a 22-lesson touch-typing course with finger guides, timed or word-count speed tests and endless texts.
+- 🛠️ **Keyboard workshop**: build your own board (60 %, 65 %, 75 %, TKL or full size, 12 colourways and a little pixel-art friend on top) or pick a famous one (HP Victus 16, Keychron K3, Aula F75, HHKB, IBM Model M, ThinkPad...), with the legends in your language. It shows up in your runs too.
+- 🔊 **49 real keyboard recordings** (Cherry MX, Gateron, Holy Panda, NovelKeys Cream, Kailh Box, HHKB Topre, IBM Model M and F, Alps, a typewriter...), with **real key-down and key-up** sounds in kitty, and support for any Mechvibes sound pack.
+- 🎵 **Music synthesised in real time** and near-zero audio latency.
+- 🌍 **Interface in 5 languages** and **typing in 7**.
+- 💾 **Autosave**: quit whenever you like and pick it up later with *Continue run*.
+- 💻 **Linux, macOS and Windows**, with **zero dependencies** on Linux and macOS (just Python and a terminal).
 
-## 🚀 Jugar en 30 segundos
+## 🚀 Play in 30 seconds
+
+**Linux / macOS**
 
 ```bash
 pipx install git+https://github.com/JoelDin/keycap-gambit
 keycap-gambit
 ```
 
-¿Sin `pipx`? Clona y juega directamente:
+**Windows** (PowerShell, best in [Windows Terminal](https://aka.ms/terminal))
+
+```powershell
+py -m pip install --user pipx
+py -m pipx ensurepath          # then open a new terminal
+pipx install git+https://github.com/JoelDin/keycap-gambit
+keycap-gambit
+```
+
+On Windows the only dependency, [`windows-curses`](https://pypi.org/project/windows-curses/), is
+installed for you.
+
+**Without pipx**, clone it and play straight away:
 
 ```bash
 git clone https://github.com/JoelDin/keycap-gambit
 cd keycap-gambit
-python3 -m keycap_gambit
+python3 -m keycap_gambit        # Windows: pip install windows-curses, then py -m keycap_gambit
 ```
 
-> Necesitas Python 3.9+ y una terminal de al menos **80×24** (mejor 100×30).
-> En Windows instala antes `pip install windows-curses`.
+**Updating:** `pipx upgrade keycap-gambit`.
 
-## 🃏 Cómo se juega
+> You need Python 3.9+ and a terminal of at least **80×24** (100×30 or bigger looks best).
+> The game starts in your system's language; change it with `--lang en|es|pt|fr|gl` or in **Options**.
 
-1. **Elige un teclado.** Es tu baraja: define tu sonido y una ventaja inicial.
-2. **Cada ante tiene tres ciegas**: pequeña, grande y jefe. Llega a la puntuación objetivo antes de quedarte sin manos.
-3. **Una mano = un texto corto.** Escríbelo como en un test de mecanografía. Si no te gusta, pulsa `Tab` para descartarlo.
-4. **Puntúa:**
+<img src="docs/menu.svg" alt="Main menu" width="760">
+
+## 🃏 How to play
+
+1. **Pick a keyboard.** It's your deck: it sets your sound and a starting perk.
+2. **Every ante has three blinds**: small, big and boss. Reach the target score before you run out of hands.
+3. **One hand = one short text.** Type it like a typing test. Don't like it? Press `Tab` to discard it.
+4. **Score:**
 
    ```
-   puntuación = fichas × multi × velocidad × precisión²
+   score = chips × mult × speed × accuracy²
    ```
 
-   - **Fichas:** las palabras bien escritas, más los switches y los accesorios.
-   - **Multi:** sale de tu jugada, de los switches y de los accesorios.
-   - **Velocidad:** multiplica todo. **40 ppm = ×1, 80 ppm = ×2.** Escribir rápido paga.
-   - **Precisión:** al cuadrado. Cada fallo duele.
-5. **Cobra y compra.** En la tienda hay accesorios, switches (que instalas en la tecla que quieras) y manuales para subir de nivel tus jugadas.
-6. **Sobrevive a las 8 ciegas jefe.** Después, si te atreves, sigue en modo infinito.
+   - **Chips:** your correctly typed words, plus switches and gadgets.
+   - **Mult:** comes from your hand type, your switches and your gadgets.
+   - **Speed:** multiplies everything. **40 wpm = ×1, 80 wpm = ×2.** Typing fast pays.
+   - **Accuracy:** squared. Every mistake hurts.
+5. **Cash out and shop.** Buy gadgets, switches (install them on the key you want) and manuals that level up your hands.
+6. **Survive all 8 boss blinds.** Then, if you dare, keep going in endless mode.
 
-### Jugadas
+<img src="docs/blinds.svg" alt="Choosing the next blind" width="760">
 
-| Jugada | Cuándo ocurre | Base |
+### Hands
+
+| Hand | When | Base |
 |---|---|---|
-| **Mecanógrafo Divino** | 100 % de precisión y 60+ ppm | 80 × 8 |
-| **Impecable** | 100 % de precisión, todo bien escrito | 45 × 4 |
-| **Velocista** | 60+ ppm con un 95 % de precisión | 35 × 4 |
-| **Racha** | 10 o más palabras seguidas sin fallo | 25 × 3 |
-| **Párrafo** | Una mano normal | 10 × 2 |
-| **Tropiezo** | Precisión por debajo del 85 % | 5 × 1 |
+| **Divine Typist** | 100 % accuracy at 60+ wpm | 80 × 8 |
+| **Flawless** | 100 % accuracy, every word right | 45 × 4 |
+| **Sprinter** | 60+ wpm with 95 % accuracy | 35 × 4 |
+| **Streak** | 10 or more words in a row without a mistake | 25 × 3 |
+| **Paragraph** | A normal hand | 10 × 2 |
+| **Stumble** | Accuracy below 85 % | 5 × 1 |
 
-<img src="docs/score.svg" alt="Desglose de la puntuación de una mano" width="760">
+<img src="docs/score.svg" alt="Score breakdown of a hand" width="760">
 
-## 🎓 Escuela de mecanografía
+## 🎓 Typing school
 
-En el menú, **Aprender y practicar** (o directamente `keycap-gambit --practice`) abre la escuela. Aquí no
-hay ciegas ni puntos: solo tú, el teclado y tus ppm.
+**Learn & practise** in the menu (or `keycap-gambit --practice`) opens the school. No blinds, no
+points: just you, the keyboard and your wpm.
 
-<img src="docs/lesson.svg" alt="Lección del curso con el teclado coloreado por dedos" width="760">
+<img src="docs/lesson.svg" alt="A lesson, with the keyboard coloured by finger" width="760">
 
-### Curso de mecanografía (22 lecciones)
+### Touch-typing course (22 lessons)
 
-Te enseña a escribir **sin mirar el teclado y con los diez dedos**, igual que un curso de toda la vida:
+It teaches you to type **without looking, with all ten fingers**, like a proper typing course:
 
-1. **Postura y fila base**: dónde van los índices (los bultitos de la `F` y la `J`) y el resto de dedos.
-2. **Letra a letra**: cada lección añade un par de teclas, primero la fila base, luego la de arriba y la de abajo.
-3. **Palabras reales, mayúsculas, puntuación, tildes y números**, cada cosa con su técnica (Mayús con la mano contraria, tecla de acento antes de la vocal...).
-4. **Ritmo con textos** y un **examen final** (25 ppm y 95 % de precisión para aprobar).
+1. **Posture and home row**: where your index fingers go (the bumps on `F` and `J`) and the rest of your fingers.
+2. **Key by key**: every lesson adds a couple of keys, home row first, then the top and bottom rows.
+3. **Real words, capitals, punctuation, accents and numbers**, each with its technique (Shift with the opposite hand, the accent key before the vowel...).
+4. **Rhythm with full texts** and a **final exam** (25 wpm and 95 % accuracy to pass).
 
-En cada ejercicio ves el teclado **coloreado por dedos**, la siguiente tecla iluminada y una pista del
-tipo `Mayús → meñique izquierdo + P → meñique derecho`. El cursor no avanza si te equivocas, así que
-aprendes la tecla correcta y no una mala costumbre. Al final de cada lección te dice **qué teclas te cuestan
-más** y te da de 1 a 3 estrellas según tu precisión y velocidad. Cuando ya te salga solo, oculta el teclado con `Tab`.
+Every exercise shows your keyboard **coloured by finger**, the next key lit up and a hint like
+`Shift → left pinky + P → right pinky`. The cursor doesn't move on if you hit the wrong key, so you learn
+the right key instead of a bad habit. At the end of each lesson you see **which keys slow you down** and
+earn 1 to 3 stars for accuracy and speed. Once it feels natural, hide the keyboard with `Tab`.
 
-La guía de dedos se adapta a tu **distribución**: español, inglés (US), portugués (PT y BR), francés (AZERTY), alemán (QWERTZ) e italiano.
+The finger guide follows your **layout**: Spanish, English (US), Portuguese (PT and BR), French (AZERTY),
+German (QWERTZ) and Italian.
 
-### Test de velocidad
+### Speed test
 
-Como en monkeytype: **por tiempo** (15, 30, 60 o 120 s) o **por número de palabras** (10, 25, 50 o 100), con o
-sin puntuación y mayúsculas. Al acabar ves tus **ppm, precisión, ppm brutas, constancia** y los caracteres
-bien/mal/de más/que faltan, con una gráfica segundo a segundo. Guarda tus **récords** de cada modo y tus últimos resultados.
+Just like monkeytype: **timed** (15, 30, 60 or 120 s) or **by word count** (10, 25, 50 or 100), with or
+without punctuation and capitals. At the end you get your **wpm, accuracy, raw wpm, consistency** and
+correct / incorrect / extra / missed characters, with a second-by-second chart. It keeps your
+**personal bests** for every mode and your recent results.
 
-<img src="docs/results.svg" alt="Resultados de un test de velocidad" width="760">
+<img src="docs/results.svg" alt="Speed test results" width="760">
 
-### Textos sin parar
+### Endless texts
 
-Textos con sentido (no palabras sueltas) que se encadenan sin fin. Tú decides si llevan **puntuación,
-mayúsculas y tildes**, o si prefieres **solo letras**. Pulsa `Esc` cuando quieras parar y verás tus resultados.
+Meaningful texts (not random words) that never end. You choose whether they have **punctuation,
+capitals and accents**, or **just letters**. Press `Esc` whenever you want to stop and see your results.
 
-<img src="docs/typing.svg" alt="Escribiendo en el modo de textos sin parar" width="760">
+<img src="docs/typing.svg" alt="Typing in endless mode" width="760">
 
-### Sonido del teclado
+### Keyboard sound
 
-En la escuela, cada tecla suena con una **grabación real** de un teclado: 49 en total, ordenadas por
-tipo de switch, todas con licencias que permiten compartirlas:
+In the school (and in your runs, if you like), every key plays a **real recording** of a keyboard: 49
+of them, sorted by switch type, all under licences that allow sharing them.
 
-| Tipo | Grabaciones |
+| Type | Recordings |
 |---|---|
-| Lineales | Everglide Oreo, NovelKeys Cream, Cherry MX Red y Black (varias), Gateron Black, Black Ink y Red Ink, Alpaca, Tealios, Razer Yellow, Leopold FC980M, WhiteFox, un custom *thocky*... |
-| Táctiles | Holy Panda, Everglide Crystal Purple, Cherry MX Brown (varias) y Clear, Gateron Baby Kangaroo, Kinesis Advantage |
-| Clicky | Cherry MX Blue (varias), Gateron Blue, Kailh Box Jade y Box Navy, Cherry KC 1000 |
+| Linear | Everglide Oreo, NovelKeys Cream, Cherry MX Red and Black (several), Gateron Black, Black Ink and Red Ink, Alpaca, Tealios, Razer Yellow, Leopold FC980M, WhiteFox, a *thocky* custom... |
+| Tactile | Holy Panda, Everglide Crystal Purple, Cherry MX Brown (several) and Clear, Gateron Baby Kangaroo, Kinesis Advantage |
+| Clicky | Cherry MX Blue (several), Gateron Blue, Kailh Box Jade and Box Navy, Cherry KC 1000 |
 | Topre | HHKB Professional, Topre Purple Hybrid, Topre |
-| Clásicos | IBM Model M y Model F (muelle de pandeo), Alps (SKCM Blue, Apple Standard Keyboard, Omnikey), Technics, máquina de escribir eléctrica |
-| Otros | MacBook Pro 2013 (tijera), teclado de oficina (membrana) |
+| Vintage | IBM Model M and Model F (buckling spring), Alps (SKCM Blue, Apple Standard Keyboard, Omnikey), Technics, an electric typewriter |
+| Other | MacBook Pro 2013 (scissor), an office keyboard (membrane) |
 
-<img src="docs/keyboards.svg" alt="Elegir el sonido del teclado" width="760">
+<img src="docs/keyboards.svg" alt="Choosing the keyboard sound" width="760">
 
-Cómo suena, tomando lo mejor de [Mechvibes](https://mechvibes.com), Klack,
-[Mechanify](https://github.com/abraraltaf92/mechanify) y [kbs.im](https://kbs.im):
+How it sounds, taking the best ideas from [Mechvibes](https://mechvibes.com), Klack,
+[Mechanify](https://github.com/abraraltaf92/mechanify) and [kbs.im](https://kbs.im):
 
-- **Bajada y subida de verdad.** En terminales con el
-  [protocolo de teclado de kitty](https://sw.kovidgoyal.net/kitty/keyboard-protocol/) (kitty, foot,
-  WezTerm, Ghostty, Alacritty...), el juego sabe cuándo bajas y cuándo **sueltas** cada tecla: el golpe
-  suena al bajar y la subida al soltar, como en un teclado real. **Mantener una tecla pulsada no
-  repite el sonido.**
-- **En los demás terminales** solo llegan las letras, así que la subida suena tras un tiempo de
-  pulsación natural y la autorrepetición (tecla mantenida) se detecta y no hace ruido.
-- **Estéreo:** cada tecla suena desde su sitio del teclado (la Q a la izquierda, el Enter a la derecha).
-- **Nunca suena igual dos veces:** cada pulsación varía un poco de tono y volumen (±3 %), y cada
-  tecla tiene su propia grabación.
-- **Sin solapes ni saturación:** una tecla no puede sonar dos veces a la vez y un limitador evita
-  que se sature al escribir rápido.
-- **Ajustes:** solo bajada, solo subida o las dos; tono natural, más grave o más brillante;
-  estéreo sí o no.
-- **Al instante:** el golpe empieza justo al principio de cada grabación y el audio va directo a
-  PulseAudio / PipeWire con unos 20 ms de búfer. La pantalla te enseña el retraso real de tu salida.
+- **Real key down and key up.** In terminals that speak the
+  [kitty keyboard protocol](https://sw.kovidgoyal.net/kitty/keyboard-protocol/) (kitty, foot, WezTerm,
+  Ghostty, Alacritty...), the game knows when each key goes down and when you **let go**: the press
+  sounds on the way down and the release on the way up, like a real keyboard. **Holding a key down
+  doesn't machine-gun.**
+- **In other terminals** only the characters arrive, so the release plays after a natural press time,
+  and key auto-repeat is detected and kept quiet.
+- **Stereo:** every key sounds from its place on the board (Q on the left, Enter on the right).
+- **Never twice the same:** each press varies slightly in pitch and volume (±3 %), and every key has its own recording.
+- **No pile-ups, no clipping:** a key can't overlap itself and a limiter keeps fast typing clean.
+- **Settings:** press only, release only or both; natural, deeper or brighter tone; stereo on or off.
+- **Instant:** the hit starts on the very first sample of each recording and the audio goes straight to
+  the sound system with a few milliseconds of buffer. The screen shows your real output delay.
 
-> 🎧 Con **auriculares Bluetooth** siempre habrá algo de retraso (100–250 ms, según el códec): lo pone
-> el Bluetooth y pasa con cualquier programa. Con altavoces o con cable es instantáneo.
+> 🎧 With **Bluetooth headphones** there will always be some delay (100–250 ms, depending on the codec):
+> that's Bluetooth, and it happens with every app. Speakers or wired headphones are instant.
 
-**¿Quieres otro teclado?** Copia cualquier pack de [Mechvibes](https://mechvibes.com/sound-packs)
-(carpeta o `.zip`, formato v1 o v2) en `~/.local/share/keycap-gambit/soundpacks/` y aparecerá en
-*Tus packs*. También encuentra los que tengas instalados en Mechvibes. Para leer `.ogg` o `.mp3`
-hace falta `ffmpeg`; se convierte una sola vez y se guarda en caché.
+**Want another keyboard?** Drop any [Mechvibes](https://mechvibes.com/sound-packs) pack (folder or
+`.zip`, v1 or v2) into the `soundpacks` folder (see [Saving](#-saving)) and it shows up under
+*Your packs*. Packs installed in Mechvibes itself are found too. Reading `.ogg` or `.mp3` packs needs
+`ffmpeg`; they're converted once and cached.
 
-Las grabaciones vienen de Mechvibes (CC BY 4.0), kbs.im (MIT), el Keyboard Sound Dataset de Sony
-(MIT) y grabaciones CC0 de Freesound. Créditos y licencias en
-[`keycap_gambit/sounds/CREDITS.md`](keycap_gambit/sounds/CREDITS.md).
+## 🛠️ Keyboard workshop
 
-## 🛠️ Taller de teclados
+<img src="docs/workshop.svg" alt="The keyboard workshop" width="760">
 
-<img src="docs/workshop.svg" alt="Taller de teclados" width="760">
+Open **Keyboard workshop** from the menu (or from the school) and choose the keyboard you play on:
 
-En el menú (o en la escuela) entra en **Taller de teclados** y elige con qué teclado juegas:
+- **Custom**: pick the **size** (60 %, 65 %, 75 %, TKL or 100 % with numpad), the **colourway**
+  (Gambit, Panda, Sakura, Ocean, Retro, Matcha, Synthwave, Coffee, Midnight, Rainbow, Mint and Carbon)
+  and a pixel-art **drawing** sitting on top of it (chess knight, cat, cherry blossom, whale, floppy
+  disk, cactus, rocket, rubber duck...).
+- **Famous models**: HP Victus 16, Keychron K3, Aula F75 (with its knob), HHKB Professional, Apple
+  Magic Keyboard, MacBook Air, ThinkPad (with the red TrackPoint), IBM Model M, Corsair K70 and Logitech
+  MX Keys.
+- **Switches**: the recording it sounds with.
+- **Key legends**: every board can wear Spanish ISO legends (with `Ñ`, `Ç` and the L-shaped Enter),
+  US ANSI, AZERTY, QWERTZ, ABNT2, Portuguese or Italian.
 
-- **Personalizado**: tú eliges el **tamaño** (60 %, 65 %, 75 %, TKL u 100 % con teclado numérico),
-  los **colores** (Gambito, Panda, Sakura, Océano, Retro, Matcha, Synthwave, Café, Medianoche,
-  Arcoíris, Menta y Carbono) y un **dibujo** pixel art sentado encima del teclado (caballo de ajedrez,
-  gato, flor de cerezo, ballena, disquete, cactus, cohete, patito de goma...).
-- **Modelos famosos**: HP Victus 16, Keychron K3, Aula F75 (con su rueda), HHKB Professional, Apple
-  Magic Keyboard, MacBook Air, ThinkPad (con su punto rojo), IBM Model M, Corsair K70 y Logitech MX Keys.
-- **Idioma de las teclas**: todos se pueden poner en español ISO (con su `Ñ`, su `Ç` y el Enter en L),
-  inglés ANSI, AZERTY, QWERTZ, ABNT2, portugués o italiano.
-
-<img src="docs/victus.svg" alt="HP Victus 16 en español" width="760">
-
-Tu teclado aparece **en la partida** (con los switches que vas instalando pintados en sus teclas), en
-la tienda, en la pausa y en la escuela, donde las lecciones colorean cada tecla según el dedo que la
-pulsa. Si prefieres el teclado clásico del juego, cámbialo en el taller o en *Opciones*.
-
-También puedes elegir **cómo suena al escribir en la partida**: los switches del juego (cada switch
-con su sonido, como siempre) o la grabación de teclado real que elegiste en la escuela.
-
-En kitty los colores son exactos y las teclas se iluminan mientras las mantienes pulsadas (también
-`Shift`, `Ctrl` y compañía); en otros terminales se usa el color más parecido de los 256.
-
-## 🧩 Contenido
-
-### Teclados (barajas)
-
-| Teclado | Efecto | Cómo se consigue |
-|---|---|---|
-| Teclado de Oficina | Membrana blandita, sin trucos | Desde el principio |
-| Mecánico Rojo | Empieza con Switches Rojos en `E` y `A` | Desde el principio |
-| Clicky Azul | Switch Azul en `O` y +1 descarte | Desde el principio |
-| Portátil Chiclet | Empiezas con $10, interés máximo $7 | Llega al ante 3 |
-| 60% Compacto | Textos más cortos, 3 manos, +3 multi | Llega al ante 5 |
-| Split Ergonómico | Velocista desde 50 ppm, la precisión penaliza la mitad | Llega al ante 7 |
-| Máquina de Escribir | ×2 multi, **sin tecla de retroceso**. ¡Ding! | Gana una partida |
-
-### Switches (sellos)
-
-Los compras en la tienda y eliges en qué tecla instalarlos. Truco: ponlos en las letras más
-frecuentes de tu idioma.
-
-| Switch | Efecto por cada pulsación correcta | Sonido |
-|---|---|---|
-| 🟥 Rojo | +3 fichas | lineal y suave |
-| 🟦 Azul | +0.3 multi | clicky, doble clic |
-| 🟫 Marrón | 25 % de ganar $1 | táctil |
-| 🟨 Panda Dorado | ×1.03 multi | *thock* profundo |
-| 🩵 Cristal | ×1.1 multi, pero un 8 % de **romperse** | campanita de cristal |
-| 🟪 Silencioso | borra un error de tu precisión | apagado |
-
-<img src="docs/shop.svg" alt="La tienda" width="760">
-
-### Ciegas jefe
-
-| Jefe | Regla |
+| | |
 |---|---|
-| El Turista | Todas las palabras en otro idioma |
-| El Políglota | Cada palabra en un idioma distinto |
-| La Academia | Palabras con tildes obligatorias (`canción`, `pingüino`...) |
-| El Espejo | Las palabras se ven al revés |
-| La Niebla | Solo ves la palabra actual y la siguiente |
-| El Fantasma | La palabra desaparece en cuanto empiezas a escribirla |
-| El Gritón | TODO EN MAYÚSCULAS |
-| La Gramática | Mayúsculas y puntuación |
-| El Contable | Números entre las palabras |
-| El Perfeccionista | Un solo error termina la mano |
-| El Sin Retorno | Sin tecla de retroceso |
-| El Ladrón | Tus switches no funcionan |
-| El Zurdo | Solo palabras de la mano izquierda |
-| El Programador | Código y símbolos: `x==y`, `arr[0]`, `=>` |
-| El Reloj | Tiempo límite por mano |
-| **Gran Maestro** | El jefe final: combina dos de los anteriores |
+| <img src="docs/kb-sakura.svg" alt="Sakura 65 %" width="370"> | <img src="docs/kb-synthwave.svg" alt="Synthwave 75 %" width="370"> |
+| <img src="docs/kb-ocean.svg" alt="Ocean TKL" width="370"> | <img src="docs/kb-mint.svg" alt="Mint 60 %" width="370"> |
+| <img src="docs/kb-retro.svg" alt="Retro 100 %" width="370"> | <img src="docs/kb-victus.svg" alt="HP Victus 16, Spanish ISO" width="370"> |
 
-### Accesorios de escritorio
+Your keyboard appears **in your runs** (with the switches you install painted on their keys), in the
+shop, in the pause menu and in the school, where lessons colour every key by the finger that presses it.
+Prefer the game's classic keyboard? Switch it in the workshop or in **Options**. You can also choose
+**how typing sounds in a run**: the game's switches (each one with its own sound, as always) or your
+real keyboard recording.
 
-Taza de Café, Reposamuñecas, Lámpara RGB, Patito de Goma, Metrónomo, Cable en Espiral, Planta de
-Escritorio (crece con cada ciega), Diccionario, Post-it, Papelera, Auriculares, Hucha, Típex, Bebida
-Energética, Gato en el Teclado y Silla Ergonómica. Puedes llevar hasta 5 y venderlos por la mitad de
-su precio.
+In kitty, WezTerm, Ghostty, foot, Alacritty, iTerm2 and GNOME Terminal the colours are exact; elsewhere
+the game uses the nearest of the 256 terminal colours. With the kitty keyboard protocol, keys light up
+while you hold them (Shift, Ctrl and friends included).
 
-## 🔊 Sonido y música
+## 🧩 Content
 
-El juego roguelike **sintetiza su audio al vuelo**, sin samples:
-- Cada switch tiene su propio sonido: clic, bump táctil, *thock*, cristal o máquina de escribir. El espacio suena más grave, como un estabilizador.
-- En la escuela de mecanografía suenan grabaciones reales de teclados (mira [Sonido del teclado](#sonido-del-teclado)).
-- Hay cinco temas musicales: el menú (lounge de casino), la tienda (jazz), las pantallas de carga (arpegios), las manos (lo-fi suave) y los jefes (tensión).
-- El mezclador habla directamente con PulseAudio / PipeWire con un búfer de unos 20 ms, para que cada tecla suene en cuanto la pulsas.
+### Keyboards (decks)
 
-En Linux usa `libpulse-simple` y, si no está, `pacat`, `pw-cat` o `aplay` (lo que tengas). En macOS usa `afplay`, que solo reproduce los
-efectos, no la música. Sin reproductor (por ejemplo en Windows) también se puede jugar, en silencio. Puedes ajustar o quitar la música y los efectos en **Opciones**.
+| Keyboard | Effect | Unlock |
+|---|---|---|
+| Office Keyboard | Soft membrane, no tricks | From the start |
+| Red Mechanical | Starts with Red Switches on `E` and `A` | From the start |
+| Clicky Blue | Blue Switch on `O` and +1 discard | From the start |
+| Chiclet Laptop | Start with $10, interest capped at $7 | Reach ante 3 |
+| Compact 60% | Shorter texts, 3 hands, +3 mult | Reach ante 5 |
+| Ergonomic Split | Sprinter from 50 wpm, accuracy penalty halved | Reach ante 7 |
+| Typewriter | ×2 mult, **no backspace**. Ding! | Win a run |
 
-## 💾 Guardado
+### Switches (seals)
 
-- La partida se guarda sola después de cada mano, en la tienda y entre ciegas. Si cierras el juego
-  (o la terminal), al volver aparece **Continuar partida** en el menú.
-- Tus estadísticas (mejor ppm, mejor mano, palabras escritas...) y los teclados desbloqueados se
-  guardan al momento, aunque no termines la partida.
-- El progreso del curso, tus récords de velocidad y tu teclado elegido también se guardan.
-- Todo está en `~/.local/share/keycap-gambit/save.json`.
+Buy them in the shop and choose which key gets them. Tip: put them on the most common letters of your language.
 
-## 🌍 Idiomas
+| Switch | Effect on every correct press | Sound |
+|---|---|---|
+| 🟥 Red Switch | +3 chips | smooth linear |
+| 🟦 Blue Switch | +0.3 mult | clicky double click |
+| 🟫 Brown Switch | 25 % chance of $1 | tactile bump |
+| 🟨 Golden Panda | ×1.03 mult | deep *thock* |
+| 🩵 Glass Switch | ×1.1 mult, but an 8 % chance to **shatter** | glass chime |
+| 🟪 Silent Switch | erases one mistake from your accuracy | muted |
 
-- **Interfaz:** español, English, português, français, galego.
-- **Para escribir:** español, inglés, portugués, francés, alemán, italiano y gallego. Se elige en **Opciones**, por separado de la interfaz.
+<img src="docs/shop.svg" alt="The shop" width="760">
 
-## ⌨️ Controles
+### Boss blinds
 
-| Tecla | Acción |
+| Boss | Rule |
 |---|---|
-| Escribir | escribir la palabra actual |
-| `Espacio` | pasar a la siguiente palabra |
-| `Retroceso` / `Ctrl+W` | borrar letra / borrar palabra |
-| `Tab` | descartar el texto (antes de empezar) |
-| `Enter` | aceptar / acelerar la puntuación |
-| `Esc` | pausa (ver jugadas, ver teclado, opciones) |
-| `←` `→` `↑` `↓` | moverse por menús y tienda |
+| The Tourist | Every word in another language |
+| The Polyglot | Each word in a different language |
+| The Academy | Words with mandatory accents (`canción`, `pingüino`...) |
+| The Mirror | Words are shown backwards |
+| The Fog | You only see the current and the next word |
+| The Ghost | The word vanishes as soon as you start typing it |
+| The Shouter | EVERYTHING IN CAPITALS |
+| The Grammarian | Capitals and punctuation |
+| The Accountant | Numbers between the words |
+| The Perfectionist | One mistake ends the hand |
+| Point of No Return | No backspace |
+| The Thief | Your switches don't work |
+| The Lefty | Only words typed with the left hand |
+| The Coder | Code and symbols: `x==y`, `arr[0]`, `=>` |
+| The Clock | Time limit per hand |
+| **Grandmaster** | The final boss: two of the above at once |
 
-En la escuela: `Tab` reinicia el test (o muestra/oculta el teclado en las lecciones) y `Esc` sale.
+### Desk gadgets
 
-Opciones de línea de comandos: `--practice` (abre la escuela de mecanografía), `--no-kitty` (no usar
-el protocolo de teclado de kitty), `--mute`,
-`--lang es|en|pt|fr|gl`, `--seed N` (para repetir una partida) y `--unlock-all`.
+Coffee Mug, Wrist Rest, RGB Lamp, Rubber Duck, Metronome, Coiled Cable, Desk Plant (grows every blind),
+Dictionary, Sticky Note, Trash Bin, Headphones, Piggy Bank, Correction Tape, Energy Drink, Cat on the Keyboard
+and Ergonomic Chair. Carry up to 5 and sell them for half their price.
 
-## 🛠️ Desarrollo
+## 🔊 Sound and music
+
+- The roguelike **synthesises its audio on the fly**, no samples: every switch has its own sound (click,
+  tactile bump, *thock*, glass, typewriter) and the space bar sounds deeper, like a stabiliser.
+- Five music themes: the menu (casino lounge), the shop (jazz), loading screens (arpeggios), hands
+  (soft lo-fi) and bosses (tension).
+- The mixer talks straight to the sound system with a tiny buffer, so every key sounds the moment you press it:
+
+| System | Audio output |
+|---|---|
+| Linux | PulseAudio / PipeWire through `libpulse-simple` (~20 ms); otherwise `pacat`, `pw-cat` or `aplay` |
+| macOS | CoreAudio (AudioQueue), ~30 ms; `afplay` as a last resort |
+| Windows | WinMM (waveOut), ~40 ms |
+
+Everything goes through Python's `ctypes`: nothing to install. With no sound device the game still
+works, silently. Adjust or mute music and effects in **Options**.
+
+## 💾 Saving
+
+- Your run saves itself after every hand, in the shop and between blinds. Close the game (or the
+  terminal) and **Continue run** is waiting in the menu.
+- Stats (best wpm, best hand, words typed...) and unlocked keyboards are saved immediately, even if
+  you don't finish the run.
+- Course progress, speed-test records and your keyboard setup are saved too.
+
+| System | Save file | Your sound packs |
+|---|---|---|
+| Linux / macOS | `~/.local/share/keycap-gambit/save.json` | `~/.local/share/keycap-gambit/soundpacks/` |
+| Windows | `%APPDATA%\keycap-gambit\save.json` | `%APPDATA%\keycap-gambit\soundpacks\` |
+
+## 🌍 Languages
+
+- **Interface:** English, español, português, français, galego.
+- **Typing:** English, Spanish, Portuguese, French, German, Italian and Galician. Chosen in **Options**,
+  separately from the interface language.
+
+## ⌨️ Controls
+
+| Key | Action |
+|---|---|
+| Type | type the current word |
+| `Space` | next word |
+| `Backspace` / `Ctrl+W` | delete a letter / delete a word |
+| `Tab` | discard the text (before you start) |
+| `Enter` | confirm / speed up scoring |
+| `Esc` | pause (see hands, see your keyboard, options) |
+| `←` `→` `↑` `↓` | move around menus and the shop |
+
+In the school: `Tab` restarts the test (or shows / hides the keyboard in lessons) and `Esc` leaves.
+
+Command line: `--practice` (straight to the school), `--lang en|es|pt|fr|gl`, `--mute`, `--seed N`
+(replay a run), `--unlock-all` and `--no-kitty` (don't use the kitty keyboard protocol).
+
+### Best terminals
+
+Anything with Unicode and 256 colours works: GNOME Terminal, Konsole, Terminal.app, Windows Terminal...
+For exact colours and real key-up sounds, use [kitty](https://sw.kovidgoyal.net/kitty/),
+[WezTerm](https://wezfurlong.org/wezterm/), [Ghostty](https://ghostty.org) or
+[foot](https://codeberg.org/dnkl/foot). On Windows, use Windows Terminal rather than the old console.
+
+## 🧑‍💻 Development
 
 ```bash
 python3 -m unittest discover -s tests -t .
+python3 tools/smoke.py      # runs the real game in a pseudo-terminal and plays a few sounds
 ```
 
-El código está en `keycap_gambit/`:
+CI runs the tests and the smoke test on Linux, macOS and Windows.
 
-| Archivo | Contenido |
+| File | What's inside |
 |---|---|
-| `engine.py` | Reglas: sesión de escritura, puntuación, partida y tienda |
-| `content.py` | Teclados, switches, accesorios y jefes |
-| `synth.py` / `audio.py` | Síntesis de sonido y música, y el mezclador en tiempo real |
-| `app.py` / `ui.py` | Pantallas con `curses` |
-| `practice.py` | Pantallas de la escuela de mecanografía |
-| `trainer.py` | Distribuciones de teclado y dedos, lecciones, tests al estilo monkeytype |
-| `keysound.py` / `sounds/` | Grabaciones reales de teclados y packs de Mechvibes |
-| `kbproto.py` | Protocolo de teclado de kitty: bajada, repetición y subida reales de cada tecla |
-| `kbdesign.py` / `workshop.py` | Diseños de teclado (formas, colores, dibujos, modelos famosos) y el taller |
-| `tools/` | Cómo se construyen los packs de sonido (`build_soundpacks.py`, `slicer.py`) |
-| `i18n*.py` / `words.py` / `texts.py` | Traducciones, listas de palabras y textos para practicar |
+| `engine.py` | Rules: typing session, scoring, runs and the shop |
+| `content.py` | Keyboards, switches, gadgets and bosses |
+| `synth.py` / `audio.py` | Sound and music synthesis, and the real-time mixer with its audio outputs |
+| `app.py` / `ui.py` | `curses` screens and drawing helpers |
+| `practice.py` / `trainer.py` | The typing school: screens, layouts and fingers, lessons, monkeytype-style tests |
+| `keysound.py` / `sounds/` | Real keyboard recordings and Mechvibes packs |
+| `kbproto.py` | The kitty keyboard protocol: real key down, repeat and up |
+| `kbdesign.py` / `workshop.py` | Keyboard designs (shapes, colours, drawings, famous models) and the workshop |
+| `tools/` | How the sound packs are built (`build_soundpacks.py`, `slicer.py`) and the smoke test |
+| `i18n*.py` / `words.py` / `texts.py` | Translations, word lists and practice texts |
 
-¿Ideas? ¿Un jefe nuevo, un accesorio, otro idioma? Abre un *issue* o un *pull request*.
-Añadir un idioma de escritura es añadir una lista de palabras en `words.py`.
-
----
-
-## 🇬🇧 English
-
-**Keycap Gambit** is a Balatro-like roguelike where every hand is a typing test. Keyboards are your
-decks, switches are seals you install on specific keys (each one sounds different), and boss blinds
-twist the rules: type in another language, mandatory accents, mirrored words, fog, one mistake and
-you're out...
-
-```
-score = chips × mult × speed × accuracy²        (speed: 40 wpm = ×1, 80 wpm = ×2)
-```
-
-```bash
-pipx install git+https://github.com/JoelDin/keycap-gambit
-keycap-gambit --lang en
-keycap-gambit --practice      # straight to the typing school
-```
-
-It also ships a **typing school**: a 22-lesson touch-typing course with colour-coded fingers and live
-finger hints (QWERTY, AZERTY, QWERTZ, ABNT2...), a monkeytype-style speed test (time or word count, with
-wpm, raw, accuracy, consistency and personal bests) and endless meaningful texts with or without
-punctuation, capitals and accents. Every key you type plays a real recording of a mechanical keyboard
-(49 of them: Cherry MX, Gateron, Holy Panda, NovelKeys Cream, Kailh Box, HHKB, IBM Model M and F, Alps,
-a typewriter...), in stereo, with the press when the key goes down and the release when it really comes
-back up (kitty keyboard protocol), and holding a key doesn't machine-gun. You can drop in any Mechvibes
-sound pack too.
-
-The **keyboard workshop** lets you build your own board (60 %, 65 %, 75 %, TKL or full size, 12
-colourways and a little pixel-art drawing sitting on top) or pick a famous one (HP Victus 16, Keychron
-K3, Aula F75, HHKB, Apple Magic Keyboard, ThinkPad, IBM Model M, Corsair K70...), with the legends in
-your language (Spanish ISO, US ANSI, AZERTY, QWERTZ...). It shows up in your runs, with your installed
-switches painted on their keys, and in the typing school.
-
-It has no dependencies, low-latency audio, procedurally synthesised music, an interface in 5
-languages and typing in 7. The only way to beat ante 8 is to actually get better at typing.
-**Go beat your best wpm.** ⌨️
+Ideas? A new boss, a gadget, another language, your own keyboard? Open an issue or a pull request.
+Adding a typing language is just a word list in `words.py`.
 
 ---
 
-<sub>Fan project inspired by the feel of Balatro and Monkeytype. It is not affiliated with either, and
-its content, code and music are original. MIT license. The keyboard recordings of the typing school
-come from Mechvibes (CC BY 4.0), kbs.im (MIT), the Sony Keyboard Sound Dataset (MIT) and CC0 Freesound
-recordings, see
+<sub>A fan project inspired by the feel of Balatro and Monkeytype. It isn't affiliated with either, and
+its content, code and music are original. Keyboard names belong to their makers; the designs here are
+drawings made for the game. Code under the MIT license. The keyboard recordings come from Mechvibes
+(CC BY 4.0), kbs.im (MIT), the Sony Keyboard Sound Dataset (MIT) and CC0 Freesound recordings: see
 [keycap_gambit/sounds/CREDITS.md](keycap_gambit/sounds/CREDITS.md).</sub>

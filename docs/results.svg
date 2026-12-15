@@ -1,76 +1,63 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="984" height="594" viewBox="0 0 984 594">
 <rect width="100%" height="100%" rx="10" fill="#18181e"/>
 <g font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="16">
-<text x="386.4" y="45.5" fill="#404040" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">25</text>
-<text x="415.2" y="45.5" fill="#404040" textLength="76.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">palabras</text>
-<text x="501.6" y="45.5" fill="#404040" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">·</text>
-<text x="520.8" y="45.5" fill="#404040" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Español</text>
-<text x="156.0" y="83.5" fill="#404040" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ppm</text>
-<text x="424.8" y="83.5" fill="#404040" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">ppm</text>
-<text x="463.2" y="83.5" fill="#404040" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">segundo</text>
-<text x="540.0" y="83.5" fill="#404040" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">a</text>
-<text x="559.2" y="83.5" fill="#404040" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">segundo</text>
-<text x="156.0" y="102.5" fill="#5fffff" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█▀█</text>
-<text x="194.4" y="102.5" fill="#5fffff" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀█</text>
-<text x="434.4" y="102.5" fill="#444444" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">114</text>
-<text x="482.4" y="102.5" fill="#5fffff" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⣀</text>
-<text x="626.4" y="102.5" fill="#444444" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⣀⡀</text>
-<text x="770.4" y="102.5" fill="#444444" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⣀⡀</text>
-<text x="904.8" y="102.5" fill="#444444" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⢀⡼</text>
-<text x="156.0" y="121.5" fill="#5fffff" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀▀█</text>
-<text x="204.0" y="121.5" fill="#5fffff" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█</text>
-<text x="482.4" y="121.5" fill="#5fffff" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⠘⣆</text>
-<text x="501.6" y="121.5" fill="#444444" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⣄</text>
-<text x="607.2" y="121.5" fill="#444444" font-weight="bold" textLength="57.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⣠⠞⠁⠙⢦⡀</text>
-<text x="751.2" y="121.5" fill="#444444" font-weight="bold" textLength="57.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⣠⠞⠁⠙⢦⡀</text>
-<text x="895.2" y="121.5" fill="#444444" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⢠⠞</text>
+<text x="405.6" y="45.5" fill="#404040" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">10</text>
+<text x="434.4" y="45.5" fill="#404040" textLength="48.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">words</text>
+<text x="492.0" y="45.5" fill="#404040" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">·</text>
+<text x="511.2" y="45.5" fill="#404040" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">English</text>
+<text x="156.0" y="83.5" fill="#404040" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">wpm</text>
+<text x="424.8" y="83.5" fill="#404040" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">wpm</text>
+<text x="463.2" y="83.5" fill="#404040" textLength="57.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">second</text>
+<text x="530.4" y="83.5" fill="#404040" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">by</text>
+<text x="559.2" y="83.5" fill="#404040" textLength="57.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">second</text>
+<text x="156.0" y="102.5" fill="#5fffff" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀█</text>
+<text x="194.4" y="102.5" fill="#5fffff" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀▀█</text>
+<text x="232.8" y="102.5" fill="#5fffff" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀▀█</text>
+<text x="434.4" y="102.5" fill="#444444" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">133</text>
+<text x="482.4" y="102.5" fill="#5fffff" font-weight="bold" textLength="441.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉</text>
+<text x="165.6" y="121.5" fill="#5fffff" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█</text>
+<text x="204.0" y="121.5" fill="#5fffff" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀█</text>
+<text x="232.8" y="121.5" fill="#5fffff" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█▀▀</text>
 <text x="156.0" y="140.5" fill="#5fffff" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀▀▀</text>
 <text x="194.4" y="140.5" fill="#5fffff" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀▀▀</text>
-<text x="492.0" y="140.5" fill="#5fffff" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⠘⣆</text>
-<text x="511.2" y="140.5" fill="#444444" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⠉</text>
-<text x="520.8" y="140.5" fill="#5fffff" font-weight="bold" textLength="76.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⢀⣀⣀⡤⠤⠤⠤⣄</text>
-<text x="597.6" y="140.5" fill="#444444" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⠉⠁</text>
-<text x="645.6" y="140.5" fill="#5fffff" font-weight="bold" textLength="278.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⢀⣀⣀⣀⣀⣀⣀⣠⠤⠤⠤⠤⠤⠤⠴⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒</text>
-<text x="501.6" y="159.5" fill="#5fffff" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⠘⠋⠉</text>
-<text x="588.0" y="159.5" fill="#5fffff" font-weight="bold" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">⠈⠓⠒⠚⠉⠉⠉</text>
-<text x="156.0" y="178.5" fill="#404040" textLength="86.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">precisión</text>
-<text x="156.0" y="197.5" fill="#ffd700" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█▀█</text>
-<text x="194.4" y="197.5" fill="#ffd700" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█▀▀</text>
-<text x="232.8" y="197.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀</text>
-<text x="252.0" y="197.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█</text>
-<text x="156.0" y="216.5" fill="#ffd700" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀▀█</text>
-<text x="194.4" y="216.5" fill="#ffd700" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀▀█</text>
-<text x="242.4" y="216.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█</text>
-<text x="444.0" y="216.5" fill="#444444" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">50</text>
+<text x="232.8" y="140.5" fill="#5fffff" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀▀▀</text>
+<text x="156.0" y="178.5" fill="#404040" textLength="76.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">accuracy</text>
+<text x="156.0" y="197.5" fill="#ffd700" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀█</text>
+<text x="194.4" y="197.5" fill="#ffd700" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█▀█</text>
+<text x="232.8" y="197.5" fill="#ffd700" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█▀█</text>
+<text x="271.2" y="197.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀</text>
+<text x="290.4" y="197.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█</text>
+<text x="165.6" y="216.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█</text>
+<text x="194.4" y="216.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█</text>
+<text x="213.6" y="216.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█</text>
+<text x="232.8" y="216.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█</text>
+<text x="252.0" y="216.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█</text>
+<text x="280.8" y="216.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█</text>
+<text x="444.0" y="216.5" fill="#444444" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">90</text>
 <text x="156.0" y="235.5" fill="#ffd700" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀▀▀</text>
 <text x="194.4" y="235.5" fill="#ffd700" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀▀▀</text>
-<text x="232.8" y="235.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█</text>
-<text x="252.0" y="235.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▄</text>
-<text x="511.2" y="235.5" fill="#ff5f5f" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">×</text>
-<text x="607.2" y="235.5" fill="#ff5f5f" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">×</text>
-<text x="156.0" y="273.5" fill="#5fff87" font-weight="bold" textLength="57.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">¡Nuevo</text>
-<text x="223.2" y="273.5" fill="#5fff87" font-weight="bold" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">récord!</text>
-<text x="156.0" y="311.5" fill="#404040" textLength="48.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">bruto</text>
-<text x="319.2" y="311.5" fill="#404040" textLength="96.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">constancia</text>
-<text x="482.4" y="311.5" fill="#404040" textLength="57.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">tiempo</text>
-<text x="645.6" y="311.5" fill="#404040" textLength="96.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">caracteres</text>
-<text x="156.0" y="330.5" fill="#ffffff" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">98</text>
-<text x="319.2" y="330.5" fill="#ffffff" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">94%</text>
-<text x="482.4" y="330.5" fill="#ffffff" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">19s</text>
-<text x="645.6" y="330.5" fill="#ffffff" font-weight="bold" textLength="86.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">123/4/2/0</text>
-<text x="300.0" y="368.5" fill="#444444" font-weight="bold" textLength="105.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">caracteres:</text>
-<text x="415.2" y="368.5" fill="#444444" font-weight="bold" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">bien</text>
-<text x="463.2" y="368.5" fill="#444444" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">/</text>
-<text x="482.4" y="368.5" fill="#444444" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">mal</text>
-<text x="520.8" y="368.5" fill="#444444" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">/</text>
-<text x="540.0" y="368.5" fill="#444444" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">de</text>
-<text x="568.8" y="368.5" fill="#444444" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">más</text>
-<text x="607.2" y="368.5" fill="#444444" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">/</text>
-<text x="626.4" y="368.5" fill="#444444" font-weight="bold" textLength="57.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">faltan</text>
-<text x="328.8" y="558.5" fill="#404040" textLength="96.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Tab/Enter:</text>
-<text x="434.4" y="558.5" fill="#404040" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">otra</text>
-<text x="482.4" y="558.5" fill="#404040" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">vez</text>
+<text x="232.8" y="235.5" fill="#ffd700" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▀▀▀</text>
+<text x="271.2" y="235.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">█</text>
+<text x="290.4" y="235.5" fill="#ffd700" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">▄</text>
+<text x="156.0" y="311.5" fill="#404040" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">raw</text>
+<text x="319.2" y="311.5" fill="#404040" textLength="105.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">consistency</text>
+<text x="482.4" y="311.5" fill="#404040" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">time</text>
+<text x="645.6" y="311.5" fill="#404040" textLength="96.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">characters</text>
+<text x="156.0" y="330.5" fill="#ffffff" font-weight="bold" textLength="28.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">132</text>
+<text x="319.2" y="330.5" fill="#ffffff" font-weight="bold" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">100%</text>
+<text x="482.4" y="330.5" fill="#ffffff" font-weight="bold" textLength="19.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">4s</text>
+<text x="645.6" y="330.5" fill="#ffffff" font-weight="bold" textLength="76.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">41/0/0/0</text>
+<text x="261.6" y="368.5" fill="#444444" font-weight="bold" textLength="105.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">characters:</text>
+<text x="376.8" y="368.5" fill="#444444" font-weight="bold" textLength="67.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">correct</text>
+<text x="453.6" y="368.5" fill="#444444" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">/</text>
+<text x="472.8" y="368.5" fill="#444444" font-weight="bold" textLength="86.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">incorrect</text>
+<text x="568.8" y="368.5" fill="#444444" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">/</text>
+<text x="588.0" y="368.5" fill="#444444" font-weight="bold" textLength="48.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">extra</text>
+<text x="645.6" y="368.5" fill="#444444" font-weight="bold" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">/</text>
+<text x="664.8" y="368.5" fill="#444444" font-weight="bold" textLength="57.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">missed</text>
+<text x="357.6" y="558.5" fill="#404040" textLength="96.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Tab/Enter:</text>
+<text x="463.2" y="558.5" fill="#404040" textLength="48.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">again</text>
 <text x="520.8" y="558.5" fill="#404040" textLength="9.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">·</text>
 <text x="540.0" y="558.5" fill="#404040" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Esc:</text>
-<text x="588.0" y="558.5" fill="#404040" textLength="57.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">volver</text>
+<text x="588.0" y="558.5" fill="#404040" textLength="38.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">back</text>
 </g></svg>
