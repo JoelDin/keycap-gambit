@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import curses
+import os
 import textwrap
 import unicodedata
 
@@ -71,6 +72,13 @@ def init_colors() -> None:
     except curses.error:
         pass
     rich = getattr(curses, "COLORS", 8) >= 256
+    try:
+        exact = rich and curses.can_change_color() and not os.environ.get("KG_NO_TRUECOLOR")
+    except curses.error:
+        exact = False
+    if exact:
+        used = {v for spec in _SPEC.values() for v in spec[:2] if isinstance(v, int) and v >= 16}
+        _TRUE[:] = [i for i in range(17, 256) if i not in used]
     for i, (name, (f256, b256, f8, b8, extra)) in enumerate(_SPEC.items(), start=1):
         fg, bg = (f256, b256) if rich else (f8, b8)
         try:
@@ -82,6 +90,121 @@ def init_colors() -> None:
 
 def A(name: str) -> int:
     return _ATTRS.get(name, 0)
+
+
+# ------------------------------------------------------------- any colour
+# Keyboard designs need many colours: they are given as "#rrggbb", turned into the nearest
+# of the 256 xterm colours (or of the 8 basic ones) and get colour pairs on demand.
+_CUBE = (0, 95, 135, 175, 215, 255)
+_BASIC = ((0, 0, 0), (205, 0, 0), (0, 205, 0), (205, 205, 0), (0, 0, 238), (205, 0, 205), (0, 205, 205),
+          (229, 229, 229))
+_RGB_PAIRS: dict = {}
+_rgb_next = [0]
+_xterm_cache: dict = {}
+_TRUE: list = []          # palette slots we may redefine (terminals that can change colours)
+_true_next = [0]
+palette_changed = [False]
+
+
+def hex_rgb(h: str) -> tuple:
+    h = h.lstrip("#")
+    if len(h) == 3:
+        h = "".join(c * 2 for c in h)
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+def xterm_color(h: str | None) -> int:
+    """Nearest terminal colour for "#rrggbb" (-1 = the terminal's default background)."""
+    if not h:
+        return -1
+    got = _xterm_cache.get(h)
+    if got is not None:
+        return got
+    if _TRUE:                                   # exact colour: redefine a palette slot
+        if _true_next[0] >= len(_TRUE):
+            _true_next[0] = 0
+            _xterm_cache.clear()
+            _RGB_PAIRS.clear()
+        idx = _TRUE[_true_next[0]]
+        _true_next[0] += 1
+        r, g, b = hex_rgb(h)
+        try:
+            curses.init_color(idx, r * 1000 // 255, g * 1000 // 255, b * 1000 // 255)
+            palette_changed[0] = True
+            _xterm_cache[h] = idx
+            return idx
+        except curses.error:
+            _TRUE.clear()
+    lab = _lab(hex_rgb(h))
+    if getattr(curses, "COLORS", 8) >= 256:
+        out = min(range(16, 256), key=lambda i: _dist(lab, _xterm_lab(i)))
+    else:
+        out = min(range(8), key=lambda i: _dist(lab, _lab(_BASIC[i])))
+    _xterm_cache[h] = out
+    return out
+
+
+_LAB256: dict = {}
+
+
+def _xterm_rgb(i: int) -> tuple:
+    if i >= 232:
+        v = 8 + (i - 232) * 10
+        return v, v, v
+    i -= 16
+    return _CUBE[i // 36], _CUBE[(i // 6) % 6], _CUBE[i % 6]
+
+
+def _xterm_lab(i: int) -> tuple:
+    got = _LAB256.get(i)
+    if got is None:
+        got = _LAB256[i] = _lab(_xterm_rgb(i))
+    return got
+
+
+def _lab(c: tuple) -> tuple:
+    """sRGB -> CIELAB, to find the colour that looks closest (not just numerically)."""
+    def lin(v):
+        v /= 255
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (lin(v) for v in c)
+    x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
+    y = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
+
+    def f(t):
+        return t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+    fx, fy, fz = f(x), f(y), f(z)
+    return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
+
+
+def _dist(a: tuple, b: tuple) -> float:
+    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
+
+
+def rgb(fg: str | None, bg: str | None = None, extra: int = 0) -> int:
+    """Attribute for a foreground / background given as "#rrggbb" (None = default)."""
+    key = (xterm_color(fg), xterm_color(bg))
+    pair = _RGB_PAIRS.get(key)
+    if pair is None:
+        first = len(_SPEC) + 1
+        last = min(255, getattr(curses, "COLOR_PAIRS", 64) - 1)
+        if last < first:
+            return extra
+        if _rgb_next[0] < first or _rgb_next[0] > last:   # full: start again (a frame needs far fewer)
+            _rgb_next[0] = first
+            _RGB_PAIRS.clear()
+        pair = _rgb_next[0]
+        _rgb_next[0] += 1
+        try:
+            curses.init_pair(pair, key[0], key[1])
+        except (curses.error, ValueError):
+            return extra
+        _RGB_PAIRS[key] = pair
+    try:
+        return curses.color_pair(pair) | extra
+    except curses.error:
+        return extra
 
 
 def switch_bg(sid: str) -> str:

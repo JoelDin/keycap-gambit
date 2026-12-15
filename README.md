@@ -13,7 +13,7 @@
 
 <img src="docs/demo.gif" alt="Partida de Keycap Gambit: escribiendo una mano y puntuándola" width="760">
 
-[Jugar ahora](#-jugar-en-30-segundos) · [Cómo se juega](#-cómo-se-juega) · [Escuela de mecanografía](#-escuela-de-mecanografía) · [Contenido](#-contenido) · [English](#-english)
+[Jugar ahora](#-jugar-en-30-segundos) · [Cómo se juega](#-cómo-se-juega) · [Escuela de mecanografía](#-escuela-de-mecanografía) · [Taller de teclados](#-taller-de-teclados) · [Contenido](#-contenido) · [English](#-english)
 
 </div>
 
@@ -35,6 +35,7 @@ teclado mecánico que elijas.
 - 🧰 **16 accesorios de escritorio**: tazas de café, lámparas RGB, un gato que se sube al teclado...
 - 🎓 **Escuela de mecanografía**: curso de 22 lecciones con guía de dedos, test de velocidad por tiempo o por palabras y textos sin parar.
 - ⌨️ **49 grabaciones reales de teclados** para practicar (Cherry MX, Gateron, Holy Panda, NovelKeys Cream, Kailh Box, HHKB Topre, IBM Model M y F, Alps, máquina de escribir...), con **bajada y subida de verdad** en kitty, y puedes añadir cualquier pack de Mechvibes.
+- 🛠️ **Taller de teclados**: monta el tuyo (60 %, 65 %, 75 %, TKL o 100 %, 12 combinaciones de colores y un dibujito encima) o elige uno famoso (HP Victus 16, Keychron K3, Aula F75, HHKB, Model M, ThinkPad...), con las teclas en tu idioma. Sale también en la partida.
 - 🎵 **Música sintetizada en tiempo real** y sonido con latencia mínima.
 - 🌍 **Interfaz en 5 idiomas** (gallego incluido) y **7 idiomas para escribir**.
 - 💾 **Guardado automático**: cierra cuando quieras y sigue luego con *Continuar partida*.
@@ -175,6 +176,33 @@ Las grabaciones vienen de Mechvibes (CC BY 4.0), kbs.im (MIT), el Keyboard Sound
 (MIT) y grabaciones CC0 de Freesound. Créditos y licencias en
 [`keycap_gambit/sounds/CREDITS.md`](keycap_gambit/sounds/CREDITS.md).
 
+## 🛠️ Taller de teclados
+
+<img src="docs/workshop.svg" alt="Taller de teclados" width="760">
+
+En el menú (o en la escuela) entra en **Taller de teclados** y elige con qué teclado juegas:
+
+- **Personalizado**: tú eliges el **tamaño** (60 %, 65 %, 75 %, TKL u 100 % con teclado numérico),
+  los **colores** (Gambito, Panda, Sakura, Océano, Retro, Matcha, Synthwave, Café, Medianoche,
+  Arcoíris, Menta y Carbono) y un **dibujo** pixel art sentado encima del teclado (caballo de ajedrez,
+  gato, flor de cerezo, ballena, disquete, cactus, cohete, patito de goma...).
+- **Modelos famosos**: HP Victus 16, Keychron K3, Aula F75 (con su rueda), HHKB Professional, Apple
+  Magic Keyboard, MacBook Air, ThinkPad (con su punto rojo), IBM Model M, Corsair K70 y Logitech MX Keys.
+- **Idioma de las teclas**: todos se pueden poner en español ISO (con su `Ñ`, su `Ç` y el Enter en L),
+  inglés ANSI, AZERTY, QWERTZ, ABNT2, portugués o italiano.
+
+<img src="docs/victus.svg" alt="HP Victus 16 en español" width="760">
+
+Tu teclado aparece **en la partida** (con los switches que vas instalando pintados en sus teclas), en
+la tienda, en la pausa y en la escuela, donde las lecciones colorean cada tecla según el dedo que la
+pulsa. Si prefieres el teclado clásico del juego, cámbialo en el taller o en *Opciones*.
+
+También puedes elegir **cómo suena al escribir en la partida**: los switches del juego (cada switch
+con su sonido, como siempre) o la grabación de teclado real que elegiste en la escuela.
+
+En kitty los colores son exactos y las teclas se iluminan mientras las mantienes pulsadas (también
+`Shift`, `Ctrl` y compañía); en otros terminales se usa el color más parecido de los 256.
+
 ## 🧩 Contenido
 
 ### Teclados (barajas)
@@ -272,7 +300,8 @@ efectos, no la música. Sin reproductor (por ejemplo en Windows) también se pue
 
 En la escuela: `Tab` reinicia el test (o muestra/oculta el teclado en las lecciones) y `Esc` sale.
 
-Opciones de línea de comandos: `--practice` (abre la escuela de mecanografía), `--mute`,
+Opciones de línea de comandos: `--practice` (abre la escuela de mecanografía), `--no-kitty` (no usar
+el protocolo de teclado de kitty), `--mute`,
 `--lang es|en|pt|fr|gl`, `--seed N` (para repetir una partida) y `--unlock-all`.
 
 ## 🛠️ Desarrollo
@@ -293,6 +322,7 @@ El código está en `keycap_gambit/`:
 | `trainer.py` | Distribuciones de teclado y dedos, lecciones, tests al estilo monkeytype |
 | `keysound.py` / `sounds/` | Grabaciones reales de teclados y packs de Mechvibes |
 | `kbproto.py` | Protocolo de teclado de kitty: bajada, repetición y subida reales de cada tecla |
+| `kbdesign.py` / `workshop.py` | Diseños de teclado (formas, colores, dibujos, modelos famosos) y el taller |
 | `tools/` | Cómo se construyen los packs de sonido (`build_soundpacks.py`, `slicer.py`) |
 | `i18n*.py` / `words.py` / `texts.py` | Traducciones, listas de palabras y textos para practicar |
 
@@ -326,6 +356,12 @@ punctuation, capitals and accents. Every key you type plays a real recording of 
 a typewriter...), in stereo, with the press when the key goes down and the release when it really comes
 back up (kitty keyboard protocol), and holding a key doesn't machine-gun. You can drop in any Mechvibes
 sound pack too.
+
+The **keyboard workshop** lets you build your own board (60 %, 65 %, 75 %, TKL or full size, 12
+colourways and a little pixel-art drawing sitting on top) or pick a famous one (HP Victus 16, Keychron
+K3, Aula F75, HHKB, Apple Magic Keyboard, ThinkPad, IBM Model M, Corsair K70...), with the legends in
+your language (Spanish ISO, US ANSI, AZERTY, QWERTZ...). It shows up in your runs, with your installed
+switches painted on their keys, and in the typing school.
 
 It has no dependencies, low-latency audio, procedurally synthesised music, an interface in 5
 languages and typing in 7. The only way to beat ante 8 is to actually get better at typing.

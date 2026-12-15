@@ -151,6 +151,30 @@ def draw_layout(win, y: int, x: int, layout: TR.Layout, targets=(), flash: dict 
     put(win, y + 4, x + 17, " " * 24, attr)
 
 
+def draw_school_kb(app, win, top: int, bottom: int, targets=(), flash: dict | None = None, now: float = 0.0,
+                   fingers: bool = True) -> int | None:
+    """The player's keyboard design, bottom aligned between two rows. None if it doesn't fit."""
+    from . import kbdesign as KD
+    from .workshop import design_of
+    w = win.getmaxyx()[1]
+    got = KD.fit(design_of(app), bottom - top + 1, w - 2)
+    if got is None:
+        return None
+    colors = KD.finger_colors(layout_of(app)) if fingers else {}
+    for s in targets:
+        code = KD.code_at(s[1], s[2])
+        if code:
+            colors[code] = KD.TARGET
+    for (r, c), (until, attr) in (flash or {}).items():
+        code = KD.code_at(r, c)
+        if until > now and code:
+            colors[code] = KD.FLASH if attr == "key_flash" else KD.WRONG
+    kh, kw = KD.size(*got)
+    y = bottom - kh + 1
+    KD.draw(win, y, (w - kw) // 2, *got, colors)
+    return y
+
+
 def draw_finger_legend(win, y: int, x: int, width: int) -> None:
     items = [("f_pinky", t("fg.pinky")), ("f_ring", t("fg.ring")), ("f_middle", t("fg.middle")),
              ("f_index", t("fg.index")), ("f_thumb", t("fg.thumb"))]
@@ -183,7 +207,7 @@ def flash_key(layout: TR.Layout, ch: str, flash: dict, now: float, attr: str) ->
 # ===================================================================== hub
 class PracticeHubScreen(Screen):
     music = "menu"
-    ITEMS = ["course", "test", "text", "sound", "back"]
+    ITEMS = ["course", "test", "text", "sound", "workshop", "back"]
 
     def __init__(self, app):
         super().__init__(app)
@@ -205,6 +229,9 @@ class PracticeHubScreen(Screen):
             app.goto(TextSetupScreen(app))
         elif choice == "sound":
             app.goto(KeyboardSetupScreen(app))
+        elif choice == "workshop":
+            from .workshop import WorkshopScreen
+            app.goto(WorkshopScreen(app, PracticeHubScreen))
         elif choice == "back":
             app.goto(MenuScreen(app))
 
@@ -213,11 +240,12 @@ class PracticeHubScreen(Screen):
         ui.draw_logo(win, 2, now * 2)
         center(win, 5, t("pr.title"), A("title"))
         labels = {i: t("pr." + i) for i in self.ITEMS}
-        self.menu.draw(win, 8, labels, 30)
+        gap = 2 if 8 + len(self.ITEMS) * 2 + 2 <= h - 3 else 1
+        self.menu.draw(win, 8, labels, 30, gap)
         sel = self.ITEMS[self.menu.i]
         if sel != "back":
             for n, line in enumerate(wrap(t(f"pr.{sel}.d"), min(70, w - 6))[:2]):
-                center(win, 18 + n, line, A("accent"))
+                center(win, 8 + len(self.ITEMS) * gap + n, line, A("accent"))
         done = sum(1 for les in TR.LESSONS if self.app.save["lessons"].get(les.id, {}).get("stars"))
         stars = sum(r.get("stars", 0) for r in self.app.save["lessons"].values())
         center(win, h - 3, ui.clip(t("pr.status", done=done, total=len(TR.LESSONS), stars=stars,
@@ -454,9 +482,12 @@ class LessonScreen(Screen):
             for k in new:
                 targets += self.layout.strokes(k)
         goal = t("co.goal", acc=int(self.lesson.min_acc * 100), w2=self.lesson.goal2, w3=self.lesson.goal3)
-        put(win, min(y + 1, kb_y - 3), x, ui.clip(goal, tw), A("dim"))
-        draw_layout(win, kb_y, kb_x, self.layout, targets, fingers=True)
-        draw_finger_legend(win, kb_y + 5, 0, w)
+        put(win, y + 1, x, ui.clip(goal, tw), A("dim"))
+        if draw_school_kb(self.app, win, y + 3, h - 4, targets) is not None:
+            draw_finger_legend(win, h - 3, 0, w)
+        else:
+            draw_layout(win, kb_y, kb_x, self.layout, targets, fingers=True)
+            draw_finger_legend(win, kb_y + 5, 0, w)
         center(win, h - 1, t("le.start"), A("money"))
 
     def draw_drill(self, win, now, w, h, kb_x, kb_y):
@@ -494,9 +525,12 @@ class LessonScreen(Screen):
         exp = d.expected
         if self.show_kb():
             targets = self.layout.strokes(exp) if exp else []
-            draw_layout(win, kb_y, kb_x, self.layout, targets, self.flash, now)
+            top = draw_school_kb(self.app, win, y + 2, h - 3, targets, self.flash, now)
+            if top is None:
+                top = kb_y
+                draw_layout(win, kb_y, kb_x, self.layout, targets, self.flash, now)
             if exp:
-                center(win, kb_y - 2, ui.clip(stroke_hint(self.layout, exp), w - 4), A("accent"))
+                center(win, top - 1, ui.clip(stroke_hint(self.layout, exp), w - 4), A("accent"))
         else:
             center(win, kb_y + 1, t("le.kb_hidden"), A("faint"))
         center(win, h - 1, t("le.hint"), A("dim"))
@@ -1180,6 +1214,6 @@ class KeyboardSetupScreen(Screen):
         box_w = min(64, w - 6)
         shown = self.typed[-(box_w - 2):]
         put(win, y + 1, (w - box_w) // 2, ("› " + shown).ljust(box_w), A("key"))
-        if h >= y + 9:
+        if draw_school_kb(self.app, win, y + 3, h - 2, (), self.flash, now, fingers=False) is None and h >= y + 9:
             draw_layout(win, y + 3, (w - KB_W) // 2, layout_of(self.app), (), self.flash, now, fingers=False)
         center(win, h - 1, ui.clip(t("sd.hint"), w - 2), A("dim"))

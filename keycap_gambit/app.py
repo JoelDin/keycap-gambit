@@ -114,7 +114,11 @@ class App:
             screens = {"practice": P.PracticeHubScreen, "course": P.CourseScreen,
                        "test": P.TestSetupScreen, "text": P.TextSetupScreen,
                        "sound": P.KeyboardSetupScreen}
-            self.screen = screens[args.debug_screen](self)
+            if args.debug_screen == "workshop":
+                from .workshop import WorkshopScreen
+                self.screen = WorkshopScreen(self, MenuScreen)
+            else:
+                self.screen = screens[args.debug_screen](self)
         self.screen.enter()
 
     # ------------------------------------------------------------- navigation
@@ -208,12 +212,14 @@ class App:
     def _key_sound(self, ev) -> None:
         """Real key events go straight to the keyboard sound, before anything else."""
         kp = self.keyplayer
-        if kp is None:
-            return
         target = self.overlays[-1] if self.overlays else self.screen
+        hook = getattr(target, "key_event", None)
+        if hook is not None:
+            hook(ev)
         if ev.kind == kbproto.PRESS and getattr(target, "key_sounds", False):
-            kp.down(ev.code)
-        elif ev.kind == kbproto.RELEASE and ev.code in kp.held:
+            if kp is not None:
+                kp.down(ev.code)
+        elif ev.kind == kbproto.RELEASE and kp is not None and ev.code in kp.held:
             kp.up(ev.code)
 
     def draw(self, now: float) -> None:
@@ -389,7 +395,7 @@ class MenuScreen(Screen):
     def __init__(self, app):
         super().__init__(app)
         self.saved = app.save.saved_run()
-        items = ["new", "practice", "howto", "stats", "options", "quit"]
+        items = ["new", "practice", "workshop", "howto", "stats", "options", "quit"]
         self.menu = Menu((["continue"] if self.saved else []) + items)
         self.rain = [(random.randint(0, 200), random.random() * 30, random.choice(SUITS + "QWERTYASDF"))
                      for _ in range(28)]
@@ -405,6 +411,9 @@ class MenuScreen(Screen):
         elif choice == "practice":
             from .practice import PracticeHubScreen
             self.app.goto(PracticeHubScreen(self.app))
+        elif choice == "workshop":
+            from .workshop import WorkshopScreen
+            self.app.goto(WorkshopScreen(self.app, MenuScreen))
         elif choice == "howto":
             self.app.goto(HowToScreen(self.app))
         elif choice == "stats":
@@ -424,7 +433,7 @@ class MenuScreen(Screen):
         center(win, 7, "♠ ♥ ♦ ♣", A("title"))
         labels = {"new": t("menu.new"), "howto": t("menu.howto"), "stats": t("menu.stats"),
                   "options": t("menu.options"), "quit": t("menu.quit"), "continue": t("menu.continue"),
-                  "practice": t("menu.practice")}
+                  "practice": t("menu.practice"), "workshop": t("menu.workshop")}
         gap = 2 if 10 + len(self.menu.items) * 2 <= h - 3 else 1
         self.menu.draw(win, 10, labels, 28, gap)
         if self.saved:
@@ -608,6 +617,18 @@ def draw_header(win, run: Run) -> None:
 class PlayScreen(Screen):
     music = "game"
 
+    @property
+    def key_sounds(self) -> bool:
+        from .workshop import keys_of, real_sound_in_game
+        if self.state in ("ready", "typing") and real_sound_in_game(self.app):
+            keys_of(self.app)
+            return True
+        return False
+
+    def click(self, k: str, profile: str, space: bool = False) -> None:
+        from .workshop import classic_switch_key
+        classic_switch_key(self.app, self.app.run, k, profile, space)
+
     def __init__(self, app):
         super().__init__(app)
         run = app.run
@@ -689,7 +710,7 @@ class PlayScreen(Screen):
         s, run, audio = self.session, self.app.run, self.app.audio
         if k in ("BACKSPACE", "CTRL_W"):
             if s.backspace(whole_word=(k == "CTRL_W")):
-                audio.play_switch(run.kb.sound)
+                self.click("BACKSPACE", run.kb.sound)
             elif s.no_backspace and s.started:
                 audio.play("error", 0.5)
             return
@@ -700,14 +721,14 @@ class PlayScreen(Screen):
             return
         self.state = "typing"
         if k == " ":
-            audio.play_switch(run.kb.sound, space=True)
+            self.click(" ", run.kb.sound, space=True)
             self.flash[" "] = now + 0.1
         else:
             base = W.strip_accents(k)
             self.flash[base] = now + 0.12
             if res == "correct":
                 ev = run.press_key(k)
-                audio.play_switch(ev["sound"])
+                self.click(k, ev["sound"])
                 if ev.get("money"):
                     audio.play("money", 0.6)
                 if ev.get("broke"):
@@ -716,7 +737,7 @@ class PlayScreen(Screen):
                 if ev.get("forgive"):
                     s.forgive()
             else:
-                audio.play_switch(run.sound_for(k))
+                self.click(k, run.sound_for(k))
                 if self.app.save["error_sound"]:
                     audio.play("error", 0.45)
         if res == "space_bad" and self.app.save["error_sound"]:
@@ -826,15 +847,21 @@ class PlayScreen(Screen):
                 put(win, y + i, x0, line, A("boss"))
             y += len(lines)
         kh, kw = ui.keyboard_size()
-        kb_y = h - kh - 2
         text_top = y + 2
         spacing = 2 if h >= 28 else 1
+        from .workshop import game_colors, game_keyboard, game_keyboard_height
+        room = min(h - 2 - (text_top + 3 * spacing + 3), 12)
+        dh = game_keyboard_height(self.app, room, rw) if room > kh else None
+        kb_y = h - (dh or kh) - 2
         if self.state in ("ready", "typing"):
             self.draw_live_stats(win, y + 1, x0, rw, now)
             self.draw_text(win, text_top + 1, x0 + 2, rw - 4, spacing)
         else:
             self.draw_steps(win, y + 1, x0, rw, kb_y - 1, now)
-        if kb_y > text_top + 3 * spacing + 2:
+        if dh:
+            game_keyboard(self.app, win, kb_y, h - 3, x0, rw,
+                          game_colors(self.app, run.switches, self.flash, now, not run.switches_active()))
+        elif kb_y > text_top + 3 * spacing + 2:
             ui.draw_keyboard(win, kb_y, x0 + (rw - kw) // 2, run.switches, self.flash, now,
                              dim_switches=not run.switches_active())
         # hint
@@ -1275,7 +1302,10 @@ class ShopScreen(Screen):
             item = shop.items[self.installing]
             center(win, dy, t("shop.install", name=t("sw." + item["id"])), A("money"))
             put(win, dy + 1, 3, t("swd." + item["id"]), A("dim"))
-            ui.draw_keyboard(win, dy + 3, (w - kw) // 2, run.switches, self.flash, now, pending=item["id"])
+            from .workshop import game_colors, game_keyboard
+            if game_keyboard(self.app, win, dy + 3, h - 3, 0, w,
+                             game_colors(self.app, run.switches, self.flash, now)) is None:
+                ui.draw_keyboard(win, dy + 3, (w - kw) // 2, run.switches, self.flash, now, pending=item["id"])
             center(win, h - 1, t("shop.hint"), A("dim"))
             return
         if self.row == 0 and self.col < n:
@@ -1310,7 +1340,12 @@ class ShopScreen(Screen):
             gx += ui.width_of(label) + 1
         # keyboard + boss info
         ky = gy + 2
-        if ky + kh < h - 2:
+        from .workshop import game_colors, game_keyboard, game_keyboard_height
+        dh = game_keyboard_height(self.app, min(h - 4 - ky, 11), w - 4)
+        if dh:
+            game_keyboard(self.app, win, ky, ky + dh - 1, 0, w, game_colors(self.app, run.switches, self.flash, now))
+            draw_switch_legend(win, ky + dh, run.switches, h - 3)
+        elif ky + kh < h - 2:
             ui.draw_keyboard(win, ky, (w - kw) // 2, run.switches, self.flash, now)
             draw_switch_legend(win, ky + kh, run.switches, h - 3)
         if run.blind_idx == 2:
@@ -1493,16 +1528,26 @@ class KeyboardOverlay(Overlay):
             self.app.pop()
         elif len(k) == 1:
             run = self.app.run
-            self.app.audio.play_switch(run.sound_for(k), space=k == " ")
+            from .workshop import classic_switch_key
+            classic_switch_key(self.app, run, k, run.sound_for(k), space=k == " ")
             self.flash[W.strip_accents(k) if k != " " else " "] = now + 0.12
 
     def draw(self, win, now):
         run = self.app.run
         kh, kw = ui.keyboard_size()
-        bw = kw + 8
         used = sorted(set(run.switches.values()))
+        from . import kbdesign as KD
+        from .workshop import design_in_game, design_of, game_colors
+        h, w = win.getmaxyx()
+        got = KD.fit(design_of(self.app), h - 8 - len(used), w - 10) if design_in_game(self.app) else None
+        if got:
+            kh, kw = KD.size(*got)
+        bw = kw + 8
         y, x = self.frame(win, kh + 6 + len(used), bw, t("kb." + run.kb.id), "accent")
-        ui.draw_keyboard(win, y + 2, x + 4, run.switches, self.flash, now)
+        if got:
+            KD.draw(win, y + 2, x + 4, *got, game_colors(self.app, run.switches, self.flash, now))
+        else:
+            ui.draw_keyboard(win, y + 2, x + 4, run.switches, self.flash, now)
         for i, sid in enumerate(used):
             keys = " ".join(k.upper() for k, s in sorted(run.switches.items()) if s == sid)
             put(win, y + kh + 3 + i, x + 3, "■ ", A(ui.switch_fg(sid)))
@@ -1510,7 +1555,8 @@ class KeyboardOverlay(Overlay):
 
 
 class OptionsOverlay(Overlay):
-    ITEMS = ["ui_lang", "typing_lang", "sound", "sfx_vol", "music_vol", "music_in_game", "error_sound"]
+    ITEMS = ["ui_lang", "typing_lang", "sound", "sfx_vol", "music_vol", "music_in_game", "error_sound",
+             "kb_game", "game_sound"]
 
     def __init__(self, app):
         super().__init__(app)
@@ -1550,6 +1596,12 @@ class OptionsOverlay(Overlay):
             save[item] = not save[item]
             if item == "sound":
                 audio.set_enabled(save["sound"] and not app.args.mute)
+        elif item == "kb_game":
+            p = save["practice"]
+            p["kb_game"] = not p.get("kb_game", True)
+        elif item == "game_sound":
+            p = save["practice"]
+            p["game_sound"] = "game" if p.get("game_sound") == "keyboard" else "keyboard"
         elif item in ("sfx_vol", "music_vol"):
             v = round(min(1.0, max(0.0, save[item] + 0.1 * d)), 1)
             save[item] = v
@@ -1566,6 +1618,10 @@ class OptionsOverlay(Overlay):
             return NATIVE_NAMES[lang] if lang else f"= {NATIVE_NAMES[get_lang()]}"
         if item in ("sound", "music_in_game", "error_sound"):
             return t("yes") if save[item] else t("no")
+        if item == "kb_game":
+            return t("ws.yes_design") if save["practice"].get("kb_game", True) else t("ws.no_design")
+        if item == "game_sound":
+            return t("ws.snd_keyboard_s") if save["practice"].get("game_sound") == "keyboard" else t("ws.snd_game")
         v = save[item]
         return "▮" * int(round(v * 10)) + "▯" * (10 - int(round(v * 10)))
 
@@ -1576,7 +1632,8 @@ class OptionsOverlay(Overlay):
         labels = {"ui_lang": t("opt.ui_lang"), "typing_lang": t("opt.type_lang"),
                   "sound": t("opt.sound"), "sfx_vol": t("opt.sfx_vol"),
                   "music_vol": t("opt.music_vol"), "music_in_game": t("opt.music_game"),
-                  "error_sound": t("opt.error_sound")}
+                  "error_sound": t("opt.error_sound"), "kb_game": t("ws.kb_game"),
+                  "game_sound": t("ws.game_sound")}
         for n, item in enumerate(self.ITEMS):
             yy = y + 2 + n * 2
             sel = n == self.i
@@ -1704,7 +1761,7 @@ def parse_args(argv=None):
     p.add_argument("--practice", dest="debug_screen", action="store_const", const="practice",
                    help="open the typing school (course, speed test, texts) directly")
     p.add_argument("--version", action="version", version=f"keycap-gambit {__version__}")
-    p.add_argument("--debug-screen", choices=["practice", "course", "test", "text", "sound"],
+    p.add_argument("--debug-screen", choices=["practice", "course", "test", "text", "sound", "workshop"],
                    help=argparse.SUPPRESS)
     p.add_argument("--debug-ante", type=int, help=argparse.SUPPRESS)
     p.add_argument("--debug-boss", help=argparse.SUPPRESS)
@@ -1726,4 +1783,8 @@ def main(argv=None) -> int:
         curses.wrapper(lambda scr: App(scr, args).loop())
     except KeyboardInterrupt:
         pass
+    finally:
+        if ui.palette_changed[0]:                # give the terminal its own colours back
+            sys.stdout.write("\x1b]104\x07")
+            sys.stdout.flush()
     return 0

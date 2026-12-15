@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "keycap-gambit"
-version = "2.2.0"
+version = "2.3.0"
 description = "A Balatro-like typing roguelike for your terminal, plus a typing school: touch-typing course, monkeytype-style tests and real keyboard sounds."
 readme = "README.md"
 requires-python = ">=3.9"
