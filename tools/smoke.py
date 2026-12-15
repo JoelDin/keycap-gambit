@@ -126,17 +126,21 @@ def workshop() -> None:
                 r, _, _ = select.select([fd], [], [], 0.05)
                 if r:
                     try:
-                        out.extend(os.read(fd, 65536))
+                        data = os.read(fd, 65536)
                     except OSError:
                         break
+                    if not data:                # macOS: EOF is an empty read, not EIO
+                        break
+                    out.extend(data)
         os.write(fd, b"\x03")
         time.sleep(1.0)
         try:
             while True:
                 r, _, _ = select.select([fd], [], [], 0.1)
-                if not r:
+                data = os.read(fd, 65536) if r else b""
+                if not data:
                     break
-                out.extend(os.read(fd, 65536))
+                out.extend(data)
         except OSError:
             pass
         os.waitpid(pid, 0)
