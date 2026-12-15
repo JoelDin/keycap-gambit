@@ -2,17 +2,22 @@
 
 # ⌨️ KEYCAP GAMBIT
 
-### A typing roguelike for your terminal
+### Balatro meets monkeytype, in your terminal.
 
-**Your keyboards are decks. Your switches are seals. Your fingers are the only strategy.**
+**A typing roguelike where your keyboards are decks, your switches are seals,<br>and your fingers are the only strategy.**
 
+[![GitHub stars](https://img.shields.io/github/stars/JoelDin/keycap-gambit?style=social)](https://github.com/JoelDin/keycap-gambit/stargazers)
 [![tests](https://github.com/JoelDin/keycap-gambit/actions/workflows/tests.yml/badge.svg)](https://github.com/JoelDin/keycap-gambit/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![Platforms](https://img.shields.io/badge/Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-supported-informational)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-yellow)
 
-<img src="docs/demo.gif" alt="Keycap Gambit: typing a hand and scoring it" width="760">
+<img src="docs/demo.gif" alt="Typing a hand in Keycap Gambit: every correct word scores chips, speed multiplies everything" width="800">
+
+```bash
+pipx install git+https://github.com/JoelDin/keycap-gambit && keycap-gambit
+```
 
 [Play now](#-play-in-30-seconds) · [How to play](#-how-to-play) · [Typing school](#-typing-school) · [Keyboard workshop](#%EF%B8%8F-keyboard-workshop) · [Content](#-content) · [Leer en español](README.es.md)
 
@@ -20,14 +25,30 @@
 
 ---
 
-Love chasing your best score on **monkeytype**? Lost whole nights to a deck-building roguelike like
-**Balatro**, whispering *"just one more run"*? **Keycap Gambit** is both at once: every hand is a short
-text you type against the clock, every correct word scores chips, your speed multiplies everything, and
-boss blinds change the rules halfway through the run.
+Love chasing your best score on **monkeytype**? Lost whole nights to **Balatro**, whispering
+*"just one more run"*? **Keycap Gambit** is both at once:
 
-The only way to reach ante 8 is to **actually type better**: faster, cleaner, and on a well-built
-keyboard. That's why it comes with its own **typing school**: a touch-typing course, monkeytype-style
-speed tests and endless texts, all sounding like the mechanical keyboard you pick.
+- every hand is a short text you **type against the clock**,
+- every correct word scores **chips**, your switches and gadgets add **mult**,
+- your **speed multiplies everything** (80 wpm = ×2) and accuracy is squared,
+- and **boss blinds** change the rules: type in Portuguese, read mirrored words, lose your backspace...
+
+The only way to beat ante 8 is to **actually type better**. So it ships with a full **typing school**
+(a touch-typing course, monkeytype-style tests and endless texts) and a **keyboard workshop** where you
+build the mechanical keyboard of your dreams, which then **sounds like real switches** while you type.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/workshop-demo.gif" alt="The keyboard workshop: famous keyboards, colourways and pixel-art friends"><br><sub><b>Keyboard workshop</b>: famous boards, 12 colourways, pixel-art friends.</sub></td>
+<td width="50%"><img src="docs/lesson-demo.gif" alt="A touch-typing lesson with the keyboard coloured by finger"><br><sub><b>Typing school</b>: every key coloured by the finger that presses it.</sub></td>
+</tr>
+<tr>
+<td><img src="docs/shop.svg" alt="The shop: gadgets, switches and manuals"><br><sub><b>The shop</b>: gadgets, switches and manuals between blinds.</sub></td>
+<td><img src="docs/results.svg" alt="Speed test results with a wpm chart"><br><sub><b>Speed tests</b>: wpm, accuracy, consistency and personal bests.</sub></td>
+</tr>
+</table>
+
+### ✨ Features
 
 - 🎹 **7 keyboards** (decks), each with its own sound and its own trick.
 - 🔩 **6 switches** (seals) you install on specific keys. Every one of them **sounds different**.
@@ -40,6 +61,12 @@ speed tests and endless texts, all sounding like the mechanical keyboard you pic
 - 🌍 **Interface in 5 languages** and **typing in 7**.
 - 💾 **Autosave**: quit whenever you like and pick it up later with *Continue run*.
 - 💻 **Linux, macOS and Windows**, with **zero dependencies** on Linux and macOS (just Python and a terminal).
+
+<div align="center">
+
+**If it made you smile, a ⭐ helps other typists find it.**
+
+</div>
 
 ## 🚀 Play in 30 seconds
 
@@ -95,6 +122,8 @@ python3 -m keycap_gambit        # Windows: pip install windows-curses, then py -
 5. **Cash out and shop.** Buy gadgets, switches (install them on the key you want) and manuals that level up your hands.
 6. **Survive all 8 boss blinds.** Then, if you dare, keep going in endless mode.
 
+<img src="docs/play.svg" alt="Typing a hand, with your keyboard and its switches below" width="760">
+
 <img src="docs/blinds.svg" alt="Choosing the next blind" width="760">
 
 ### Hands
@@ -115,7 +144,7 @@ python3 -m keycap_gambit        # Windows: pip install windows-curses, then py -
 **Learn & practise** in the menu (or `keycap-gambit --practice`) opens the school. No blinds, no
 points: just you, the keyboard and your wpm.
 
-<img src="docs/lesson.svg" alt="A lesson, with the keyboard coloured by finger" width="760">
+<img src="docs/lesson-demo.gif" alt="A lesson, with the keyboard coloured by finger" width="760">
 
 ### Touch-typing course (22 lessons)
 
@@ -193,7 +222,7 @@ How it sounds, taking the best ideas from [Mechvibes](https://mechvibes.com), Kl
 
 ## 🛠️ Keyboard workshop
 
-<img src="docs/workshop.svg" alt="The keyboard workshop" width="760">
+<img src="docs/workshop-demo.gif" alt="The keyboard workshop cycling through famous keyboards, colourways and drawings" width="760">
 
 Open **Keyboard workshop** from the menu (or from the school) and choose the keyboard you play on:
 
@@ -366,6 +395,15 @@ Ideas? A new boss, a gadget, another language, your own keyboard? Open an issue 
 Adding a typing language is just a word list in `words.py`.
 
 ---
+
+<div align="center">
+
+### Enjoying Keycap Gambit?
+
+**[⭐ Star it on GitHub](https://github.com/JoelDin/keycap-gambit)**, share your best wpm in an
+[issue](https://github.com/JoelDin/keycap-gambit/issues), or tell a friend who types too slowly.
+
+</div>
 
 <sub>A fan project inspired by the feel of Balatro and Monkeytype. It isn't affiliated with either, and
 its content, code and music are original. Keyboard names belong to their makers; the designs here are

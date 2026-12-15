@@ -105,7 +105,7 @@ keycap-gambit
 En el menú, **Aprender y practicar** (o directamente `keycap-gambit --practice`) abre la escuela. Aquí no
 hay ciegas ni puntos: solo tú, el teclado y tus ppm.
 
-<img src="docs/lesson.svg" alt="Lección del curso con el teclado coloreado por dedos" width="760">
+<img src="docs/lesson-demo.gif" alt="Lección del curso con el teclado coloreado por dedos" width="760">
 
 ### Curso de mecanografía (22 lecciones)
 
@@ -188,7 +188,7 @@ Las grabaciones vienen de Mechvibes (CC BY 4.0), kbs.im (MIT), el Keyboard Sound
 
 ## 🛠️ Taller de teclados
 
-<img src="docs/workshop.svg" alt="Taller de teclados" width="760">
+<img src="docs/workshop-demo.gif" alt="Taller de teclados" width="760">
 
 En el menú (o en la escuela) entra en **Taller de teclados** y elige con qué teclado juegas:
 
