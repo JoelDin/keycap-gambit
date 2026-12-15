@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import array
 import ctypes
+import math
 import ctypes.util
 import os
 import random
@@ -28,15 +29,15 @@ LEAD = 0.02          # pipe backends: how far ahead of the clock we write
 BUFFER = 0.02        # pulse backend: server-side buffer
 
 
-def _stream_commands(rate: int, name: str) -> list[tuple[str, list[str]]]:
+def _stream_commands(rate: int, name: str, ch: int = 1) -> list[tuple[str, list[str]]]:
     r = str(rate)
     return [
         ("pacat", ["pacat", "--playback", "--raw", "--format=s16le", f"--rate={r}",
-                   "--channels=1", "--latency-msec=20", "--client-name=keycap-gambit",
+                   f"--channels={ch}", "--latency-msec=20", "--client-name=keycap-gambit",
                    f"--stream-name={name}"]),
         ("pw-cat", ["pw-cat", "--playback", "--raw", "--format", "s16", "--rate", r,
-                    "--channels", "1", "--latency", "20ms", "-"]),
-        ("aplay", ["aplay", "-q", "-t", "raw", "-f", "S16_LE", "-r", r, "-c", "1",
+                    "--channels", str(ch), "--latency", "20ms", "-"]),
+        ("aplay", ["aplay", "-q", "-t", "raw", "-f", "S16_LE", "-r", r, "-c", str(ch),
                    "--buffer-time=40000"]),
     ]
 
@@ -54,7 +55,7 @@ class _BufferAttr(ctypes.Structure):
 class _Pulse:
     """Blocking playback stream through libpulse-simple: the server paces us."""
 
-    def __init__(self, rate: int, name: str, block: int):
+    def __init__(self, rate: int, name: str, block: int, channels: int = 1):
         path = ctypes.util.find_library("pulse-simple") or "libpulse-simple.so.0"
         lib = ctypes.CDLL(path)
         lib.pa_simple_new.restype = ctypes.c_void_p
@@ -66,9 +67,9 @@ class _Pulse:
         lib.pa_simple_get_latency.restype = ctypes.c_uint64
         lib.pa_simple_get_latency.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int)]
         lib.pa_simple_free.argtypes = [ctypes.c_void_p]
-        spec = _SampleSpec(3, rate, 1)                     # PA_SAMPLE_S16LE, mono
-        tl = int(rate * BUFFER) * 2
-        attr = _BufferAttr(0xFFFFFFFF, tl, 0xFFFFFFFF, block * 2, 0xFFFFFFFF)
+        spec = _SampleSpec(3, rate, channels)              # PA_SAMPLE_S16LE
+        tl = int(rate * BUFFER) * 2 * channels
+        attr = _BufferAttr(0xFFFFFFFF, tl, 0xFFFFFFFF, block * 2 * channels, 0xFFFFFFFF)
         err = ctypes.c_int(0)
         s = lib.pa_simple_new(None, b"keycap-gambit", 1, None, name.encode(), ctypes.byref(spec),
                               None, ctypes.byref(attr), ctypes.byref(err))
@@ -91,29 +92,38 @@ class _Pulse:
             self.s = None
 
 
-def write_wav(path: str, pcm: array.array, rate: int) -> None:
+def write_wav(path: str, pcm: array.array, rate: int, channels: int = 1) -> None:
     with wave.open(path, "wb") as w:
-        w.setnchannels(1)
+        w.setnchannels(channels)
         w.setsampwidth(2)
         w.setframerate(rate)
         w.writeframes(pcm.tobytes())
 
 
 class _Voice:
-    __slots__ = ("data", "pos", "gain")
+    __slots__ = ("data", "pos", "gain", "left", "right", "fade", "fade_len", "tag")
 
-    def __init__(self, data, gain, pos=0):
+    def __init__(self, data, gain, pos=0, pan=0.0, tag=None):
         self.data = data
         self.pos = pos          # negative = starts that many samples in the future
         self.gain = gain
+        # constant-power pan: -1 left .. 1 right
+        a = (max(-1.0, min(1.0, pan)) + 1) * 0.25 * math.pi
+        self.left = math.cos(a) * 1.4142135623730951
+        self.right = math.sin(a) * 1.4142135623730951
+        self.fade = 0           # samples left of a fade-out (0 = none)
+        self.fade_len = 0
+        self.tag = tag
 
 
 class Mixer:
     """Plays overlapping sounds (``play_pcm``) on one output stream."""
 
     def __init__(self, rate: int = SR, enabled: bool = True, dump_path: str | None = None,
-                 name: str = "keycap-gambit", start: bool = True):
+                 name: str = "keycap-gambit", start: bool = True, channels: int = 1):
         self.rate = rate
+        self.channels = channels
+        self._limit = 1.0       # limiter gain, recovers slowly
         self.name = name
         self.enabled = enabled
         self.sfx_vol = 1.0
@@ -136,7 +146,7 @@ class Mixer:
     def _start_backend(self) -> None:
         if self._dump_path:
             w = wave.open(self._dump_path, "wb")
-            w.setnchannels(1)
+            w.setnchannels(self.channels)
             w.setsampwidth(2)
             w.setframerate(self.rate)
             self._out = w
@@ -146,13 +156,13 @@ class Mixer:
         if sys.platform.startswith("linux") or "bsd" in sys.platform:
             if not os.environ.get("KG_NO_PULSE"):
                 try:
-                    self._pulse = _Pulse(self.rate, self.name, self.block)
+                    self._pulse = _Pulse(self.rate, self.name, self.block, self.channels)
                     self.backend = "pulse"
                     self._start_thread()
                     return
                 except (OSError, AttributeError):
                     self._pulse = None
-            for name, cmd in _stream_commands(self.rate, self.name):
+            for name, cmd in _stream_commands(self.rate, self.name, self.channels):
                 if shutil.which(cmd[0]) is None:
                     continue
                 try:
@@ -190,15 +200,18 @@ class Mixer:
         return False
 
     def _mix(self, n: int) -> bytes:
+        ch = self.channels
         if not self.enabled:
             with self._lock:
                 self._voices = []
-            return bytes(2 * n)
+            return bytes(2 * n * ch)
         with self._lock:
             if not self._voices and not self._has_extra():
-                return bytes(2 * n)
-            out = [0.0] * n
-            self._mix_extra(out, n)
+                self._limit = 1.0
+                return bytes(2 * n * ch)
+            out = [0.0] * (n * ch)
+            if ch == 1:
+                self._mix_extra(out, n)
             alive = []
             sv = self.sfx_vol
             for v in self._voices:
@@ -207,15 +220,62 @@ class Mixer:
                 o = -start if start < 0 else 0          # where in this block it begins
                 db = start if start > 0 else 0          # where in the sound we are
                 count = min(n - o, len(d) - db)
-                g = v.gain * sv
-                for i in range(count):
-                    out[o + i] += d[db + i] * g
+                if count > 0:
+                    g = v.gain * sv
+                    if v.fade:                           # being stopped: ramp down
+                        count = min(count, v.fade)
+                        step = g / v.fade_len
+                        g0 = g * v.fade / v.fade_len
+                        if ch == 1:
+                            for i in range(count):
+                                out[o + i] += d[db + i] * (g0 - step * i)
+                        else:
+                            gl, gr = v.left, v.right
+                            for i in range(count):
+                                s_ = d[db + i] * (g0 - step * i)
+                                k = 2 * (o + i)
+                                out[k] += s_ * gl
+                                out[k + 1] += s_ * gr
+                        v.fade -= count
+                        if v.fade <= 0:
+                            continue
+                    elif ch == 1:
+                        for i in range(count):
+                            out[o + i] += d[db + i] * g
+                    else:
+                        gl, gr = g * v.left, g * v.right
+                        for i in range(count):
+                            s_ = d[db + i]
+                            k = 2 * (o + i)
+                            out[k] += s_ * gl
+                            out[k + 1] += s_ * gr
                 v.pos = start + n
                 if v.pos < len(d):
                     alive.append(v)
             self._voices = alive
+        # soft limiter: never clip, duck the block instead and recover over ~60 ms
+        peak = max(max(out), -min(out))
+        lim = self._limit
+        target = min(1.0, 29000.0 / peak) if peak > 0 else 1.0
+        new = target if target < lim else min(1.0, lim + n / (self.rate * 0.06))
+        if new < lim:                                    # attack: at once, for the whole block
+            out = [x * new for x in out]
+        elif lim != 1.0:                                 # release: glide back up
+            step = (new - lim) / len(out)
+            out = [x * (lim + step * i) for i, x in enumerate(out)]
+        self._limit = new
         pcm = array.array("h", [32767 if s > 32767 else -32767 if s < -32767 else int(s) for s in out])
         return pcm.tobytes()
+
+    def stop(self, tag, fade: float = 0.006) -> None:
+        """Fade out (quickly, without a click) the voices playing with this tag."""
+        with self._lock:
+            for v in self._voices:
+                if v.tag == tag and not v.fade:
+                    if v.pos < 0:
+                        v.pos = 1 << 40                  # not started yet: just drop it
+                        continue
+                    v.fade = v.fade_len = max(1, int(self.rate * fade))
 
     def _has_extra(self) -> bool:
         return False
@@ -260,8 +320,9 @@ class Mixer:
     def latency(self) -> float | None:
         return self._pulse.latency() if self._pulse is not None else None
 
-    def play_pcm(self, data: array.array, gain: float = 1.0, delay: float = 0.0) -> None:
-        """Play a ready-made sound, optionally ``delay`` seconds from now."""
+    def play_pcm(self, data: array.array, gain: float = 1.0, delay: float = 0.0, pan: float = 0.0,
+                 tag=None) -> None:
+        """Play a ready-made mono sound, optionally ``delay`` seconds from now, panned on stereo."""
         if not self.active:
             return
         if self._file_mode:
@@ -269,9 +330,14 @@ class Mixer:
                 self._play_file("pcm", data, gain)
             return
         with self._lock:
-            if len(self._voices) > 32:
+            if len(self._voices) >= 24:                  # too many: fade the oldest out
+                for v in self._voices:
+                    if not v.fade and v.pos >= 0:
+                        v.fade = v.fade_len = int(self.rate * 0.004)
+                        break
+            if len(self._voices) > 40:
                 self._voices.pop(0)
-            self._voices.append(_Voice(data, gain, -int(delay * self.rate)))
+            self._voices.append(_Voice(data, gain, -int(delay * self.rate), pan, tag))
 
     def _play_file(self, name, data, gain) -> None:
         path = os.path.join(self._tmpdir, f"{name}-{id(data)}.wav")

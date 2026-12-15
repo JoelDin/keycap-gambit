@@ -34,7 +34,7 @@ teclado mecánico que elijas.
 - ☠️ **15 ciegas jefe**: escribir en inglés, poner tildes, leer palabras al revés, niebla, un solo error y fuera...
 - 🧰 **16 accesorios de escritorio**: tazas de café, lámparas RGB, un gato que se sube al teclado...
 - 🎓 **Escuela de mecanografía**: curso de 22 lecciones con guía de dedos, test de velocidad por tiempo o por palabras y textos sin parar.
-- ⌨️ **Grabaciones reales de teclados** para practicar: **23 sonidos** (Cherry MX, Gateron Ink, Holy Panda, NovelKeys Cream, Topre, IBM Model M...), y puedes añadir cualquier pack de Mechvibes.
+- ⌨️ **49 grabaciones reales de teclados** para practicar (Cherry MX, Gateron, Holy Panda, NovelKeys Cream, Kailh Box, HHKB Topre, IBM Model M y F, Alps, máquina de escribir...), con **bajada y subida de verdad** en kitty, y puedes añadir cualquier pack de Mechvibes.
 - 🎵 **Música sintetizada en tiempo real** y sonido con latencia mínima.
 - 🌍 **Interfaz en 5 idiomas** (gallego incluido) y **7 idiomas para escribir**.
 - 💾 **Guardado automático**: cierra cuando quieras y sigue luego con *Continuar partida*.
@@ -129,19 +129,39 @@ mayúsculas y tildes**, o si prefieres **solo letras**. Pulsa `Esc` cuando quier
 
 ### Sonido del teclado
 
-En la escuela, cada tecla suena con una **grabación real** de un teclado mecánico, tecla a tecla
-(la Q no suena igual que el espacio). Hay 23 grabaciones:
+En la escuela, cada tecla suena con una **grabación real** de un teclado: 49 en total, ordenadas por
+tipo de switch, todas con licencias que permiten compartirlas:
 
-| De | Sonidos |
+| Tipo | Grabaciones |
 |---|---|
-| [Mechvibes](https://mechvibes.com) (CC BY 4.0) | Everglide Oreo, Everglide Crystal Purple, Cherry MX Black / Red / Brown / Blue (con keycaps ABS o PBT), Topre Purple Hybrid |
-| [kbs.im](https://github.com/tplai/kbsim) (MIT) | NovelKeys Cream, Holy Panda, Alpaca, Tealios, Gateron Black Ink y Red Ink, Cherry MX Black / Brown / Blue, Kailh Box Navy, IBM Model M, Alps azules, Topre |
+| Lineales | Everglide Oreo, NovelKeys Cream, Cherry MX Red y Black (varias), Gateron Black, Black Ink y Red Ink, Alpaca, Tealios, Razer Yellow, Leopold FC980M, WhiteFox, un custom *thocky*... |
+| Táctiles | Holy Panda, Everglide Crystal Purple, Cherry MX Brown (varias) y Clear, Gateron Baby Kangaroo, Kinesis Advantage |
+| Clicky | Cherry MX Blue (varias), Gateron Blue, Kailh Box Jade y Box Navy, Cherry KC 1000 |
+| Topre | HHKB Professional, Topre Purple Hybrid, Topre |
+| Clásicos | IBM Model M y Model F (muelle de pandeo), Alps (SKCM Blue, Apple Standard Keyboard, Omnikey), Technics, máquina de escribir eléctrica |
+| Otros | MacBook Pro 2013 (tijera), teclado de oficina (membrana) |
 
 <img src="docs/keyboards.svg" alt="Elegir el sonido del teclado" width="760">
 
-Puedes elegir cómo suena cada pulsación: la **tecla completa** (la bajada y la subida, tal y como
-se grabó), **solo la bajada** o **solo la subida**, que es la más suave. El sonido empieza justo en el
-golpe y va por su propio canal con unos 20 ms de búfer, así que suena en el momento en que pulsas.
+Cómo suena, tomando lo mejor de [Mechvibes](https://mechvibes.com), Klack,
+[Mechanify](https://github.com/abraraltaf92/mechanify) y [kbs.im](https://kbs.im):
+
+- **Bajada y subida de verdad.** En terminales con el
+  [protocolo de teclado de kitty](https://sw.kovidgoyal.net/kitty/keyboard-protocol/) (kitty, foot,
+  WezTerm, Ghostty, Alacritty...), el juego sabe cuándo bajas y cuándo **sueltas** cada tecla: el golpe
+  suena al bajar y la subida al soltar, como en un teclado real. **Mantener una tecla pulsada no
+  repite el sonido.**
+- **En los demás terminales** solo llegan las letras, así que la subida suena tras un tiempo de
+  pulsación natural y la autorrepetición (tecla mantenida) se detecta y no hace ruido.
+- **Estéreo:** cada tecla suena desde su sitio del teclado (la Q a la izquierda, el Enter a la derecha).
+- **Nunca suena igual dos veces:** cada pulsación varía un poco de tono y volumen (±3 %), y cada
+  tecla tiene su propia grabación.
+- **Sin solapes ni saturación:** una tecla no puede sonar dos veces a la vez y un limitador evita
+  que se sature al escribir rápido.
+- **Ajustes:** solo bajada, solo subida o las dos; tono natural, más grave o más brillante;
+  estéreo sí o no.
+- **Al instante:** el golpe empieza justo al principio de cada grabación y el audio va directo a
+  PulseAudio / PipeWire con unos 20 ms de búfer. La pantalla te enseña el retraso real de tu salida.
 
 > 🎧 Con **auriculares Bluetooth** siempre habrá algo de retraso (100–250 ms, según el códec): lo pone
 > el Bluetooth y pasa con cualquier programa. Con altavoces o con cable es instantáneo.
@@ -151,7 +171,8 @@ golpe y va por su propio canal con unos 20 ms de búfer, así que suena en el mo
 *Tus packs*. También encuentra los que tengas instalados en Mechvibes. Para leer `.ogg` o `.mp3`
 hace falta `ffmpeg`; se convierte una sola vez y se guarda en caché.
 
-Los créditos y licencias de las grabaciones están en
+Las grabaciones vienen de Mechvibes (CC BY 4.0), kbs.im (MIT), el Keyboard Sound Dataset de Sony
+(MIT) y grabaciones CC0 de Freesound. Créditos y licencias en
 [`keycap_gambit/sounds/CREDITS.md`](keycap_gambit/sounds/CREDITS.md).
 
 ## 🧩 Contenido
@@ -271,6 +292,8 @@ El código está en `keycap_gambit/`:
 | `practice.py` | Pantallas de la escuela de mecanografía |
 | `trainer.py` | Distribuciones de teclado y dedos, lecciones, tests al estilo monkeytype |
 | `keysound.py` / `sounds/` | Grabaciones reales de teclados y packs de Mechvibes |
+| `kbproto.py` | Protocolo de teclado de kitty: bajada, repetición y subida reales de cada tecla |
+| `tools/` | Cómo se construyen los packs de sonido (`build_soundpacks.py`, `slicer.py`) |
 | `i18n*.py` / `words.py` / `texts.py` | Traducciones, listas de palabras y textos para practicar |
 
 ¿Ideas? ¿Un jefe nuevo, un accesorio, otro idioma? Abre un *issue* o un *pull request*.
@@ -299,8 +322,10 @@ It also ships a **typing school**: a 22-lesson touch-typing course with colour-c
 finger hints (QWERTY, AZERTY, QWERTZ, ABNT2...), a monkeytype-style speed test (time or word count, with
 wpm, raw, accuracy, consistency and personal bests) and endless meaningful texts with or without
 punctuation, capitals and accents. Every key you type plays a real recording of a mechanical keyboard
-(23 of them, from Mechvibes and kbs.im: Cherry MX, Gateron Ink, Holy Panda, NovelKeys Cream, Topre, IBM
-Model M...), and you can drop in any Mechvibes sound pack.
+(49 of them: Cherry MX, Gateron, Holy Panda, NovelKeys Cream, Kailh Box, HHKB, IBM Model M and F, Alps,
+a typewriter...), in stereo, with the press when the key goes down and the release when it really comes
+back up (kitty keyboard protocol), and holding a key doesn't machine-gun. You can drop in any Mechvibes
+sound pack too.
 
 It has no dependencies, low-latency audio, procedurally synthesised music, an interface in 5
 languages and typing in 7. The only way to beat ante 8 is to actually get better at typing.
@@ -310,5 +335,6 @@ languages and typing in 7. The only way to beat ante 8 is to actually get better
 
 <sub>Fan project inspired by the feel of Balatro and Monkeytype. It is not affiliated with either, and
 its content, code and music are original. MIT license. The keyboard recordings of the typing school
-come from Mechvibes (CC BY 4.0) and kbs.im (MIT), see
+come from Mechvibes (CC BY 4.0), kbs.im (MIT), the Sony Keyboard Sound Dataset (MIT) and CC0 Freesound
+recordings, see
 [keycap_gambit/sounds/CREDITS.md](keycap_gambit/sounds/CREDITS.md).</sub>

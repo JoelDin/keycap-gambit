@@ -35,12 +35,16 @@ def keys_of(app) -> KS.KeyPlayer:
     if getattr(app, "keyplayer", None) is None:
         app.keyplayer = KS.KeyPlayer(app.audio)
     p = prefs(app)
-    app.keyplayer.select(p.get("sound"), p.get("sound_mode") or "full", layout_of(app))
+    app.keyplayer.live = getattr(app, "kitty", False)
+    app.keyplayer.select(p.get("sound"), p.get("sound_mode") or "full", layout_of(app),
+                         p.get("sound_tone") or "normal", p.get("sound_stereo", True))
     return app.keyplayer
 
 
 def pack_label(i: KS.PackInfo) -> str:
-    return i.name + (f" · {i.detail}" if i.detail else "")
+    label = i.name + (f" · {i.detail}" if i.detail else "")
+    same = [o for o in KS.catalogue() if o.name == i.name and o.detail == i.detail]
+    return label + (f" · {i.source}" if len(same) > 1 and i.source != "user" else "")
 
 
 def sound_name(app) -> str:
@@ -319,6 +323,7 @@ def lesson_tip(i: int, layout: TR.Layout) -> str:
 # ================================================================== lesson
 class LessonScreen(Screen):
     music = None
+    key_sounds = True
 
     def __init__(self, app, index: int):
         super().__init__(app)
@@ -718,6 +723,7 @@ class TextSetupScreen(Screen):
 # ============================================================== typing test
 class TypingTestScreen(Screen):
     music = None
+    key_sounds = True
 
     def __init__(self, app, cfg: dict):
         super().__init__(app)
@@ -1008,11 +1014,10 @@ def braille_plot(values: list, width: int, height: int, top: float, low: float =
 
 
 # ========================================================= keyboard + sound
-LICENSES = {"Mechvibes": "CC BY 4.0", "kbs.im": "MIT"}
-
-
 class KeyboardSetupScreen(Screen):
     music = None
+    key_sounds = True
+    ROWS = ("sound_mode", "sound_tone", "sound_stereo", "layout")
 
     def __init__(self, app):
         super().__init__(app)
@@ -1020,9 +1025,11 @@ class KeyboardSetupScreen(Screen):
         self.keys = keys_of(app)
         cur = self.keys.current
         self.pi = next((n for n, i in enumerate(self.packs) if i.id == cur), 0)
-        self.focus = 0     # 0 recordings, 1 sound mode, 2 layout
+        self.focus = 0     # 0 recordings, then one per ROWS entry
         self.typed = ""
         self.flash: dict = {}
+        self.lat = None
+        self.lat_t = 0.0
 
     def apply(self):
         p = prefs(self.app)
@@ -1032,7 +1039,21 @@ class KeyboardSetupScreen(Screen):
 
     def demo(self):
         if self.keys.wait(0.6):
-            self.keys.press("f")
+            if self.keys.live:
+                self.keys.down("KeyF")
+                self.keys.up("KeyF")      # the release follows right after the press
+            else:
+                self.keys.press("f")
+
+    def _value(self, row: str) -> str:
+        p = prefs(self.app)
+        if row == "sound_mode":
+            return t("sd.mode." + (p.get("sound_mode") or "full"))
+        if row == "sound_tone":
+            return t("sd.tone." + (p.get("sound_tone") or "normal"))
+        if row == "sound_stereo":
+            return t("sd.on") if p.get("sound_stereo", True) else t("sd.off")
+        return layout_of(self.app).name
 
     def key(self, k, now):
         app = self.app
@@ -1041,21 +1062,28 @@ class KeyboardSetupScreen(Screen):
             app.audio.play("back")
             app.goto(PracticeHubScreen(app))
             return
-        if k == "TAB":
-            self.focus = (self.focus + 1) % 3
+        if k in ("TAB", "BTAB"):
+            n = len(self.ROWS) + 1
+            self.focus = (self.focus + (1 if k == "TAB" else -1)) % n
             app.audio.play("select")
             return
-        if self.focus in (1, 2) and k in ("LEFT", "RIGHT", "UP", "DOWN"):
+        if self.focus and k in ("LEFT", "RIGHT", "UP", "DOWN"):
             d = -1 if k in ("LEFT", "UP") else 1
             p = prefs(app)
-            if self.focus == 1:
-                p["sound_mode"] = _cycle(KS.MODES, p.get("sound_mode") or "full", d)
-                keys_of(app)
-                self.demo()
+            row = self.ROWS[self.focus - 1]
+            if row == "sound_mode":
+                p[row] = _cycle(KS.MODES, p.get(row) or "full", d)
+            elif row == "sound_tone":
+                p[row] = _cycle(KS.TONES, p.get(row) or "normal", d)
+            elif row == "sound_stereo":
+                p[row] = not p.get(row, True)
             else:
                 p["layout"] = _cycle(TR.LAYOUT_IDS, layout_of(app).id, d)
-                keys_of(app)
+            keys_of(app)
+            if row == "layout":
                 app.audio.play("select")
+            else:
+                self.demo()
             return
         if k in ("UP", "DOWN") and self.packs:
             self.pi = (self.pi + (-1 if k == "UP" else 1)) % len(self.packs)
@@ -1080,25 +1108,30 @@ class KeyboardSetupScreen(Screen):
     def _rows(self):
         rows, last = [], None
         for n, i in enumerate(self.packs):
-            group = t("sd.mine") if i.source == "user" else f"{t('sd.packs')} · {i.source}"
+            group = t("sd.mine") if i.source == "user" else t("sdk." + (i.kind or "other"))
             if group != last:
                 rows.append((None, group))
                 last = group
             rows.append((n, i))
         return rows
 
+    def update(self, now):
+        if now - self.lat_t > 1.0:
+            self.lat_t = now
+            self.lat = self.keys.latency()
+
     def draw(self, win, now):
         h, w = win.getmaxyx()
         center(win, 1, t("sd.title"), A("title"))
-        p = prefs(self.app)
-        lay = layout_of(self.app)
-        mode = t("sd.mode." + (p.get("sound_mode") or "full"))
-        for y, f, label, val in ((3, 1, t("sd.mode"), mode), (4, 2, t("sd.layout"), lay.name)):
-            sel = self.focus == f
-            center(win, y, f"{label}:  " + (f"◀ {val} ▶" if sel else val), A("sel") if sel else A("text"))
+        for n, row in enumerate(self.ROWS):
+            sel = self.focus == n + 1
+            label = t("sd." + row.replace("sound_", "")) if row != "layout" else t("sd.layout")
+            val = self._value(row)
+            center(win, 3 + n, f"{label}:  " + (f"◀ {val} ▶" if sel else val), A("sel") if sel else A("text"))
         colw = min(60, w - 6)
         x = (w - colw) // 2
-        list_h = max(4, min(14, h - 17))
+        top_y = 4 + len(self.ROWS)
+        list_h = max(4, min(14, h - 20))
         rows = self._rows()
         at = next((r for r, (n, _i) in enumerate(rows) if n == self.pi), 0)
         top = max(0, min(at - list_h // 2, len(rows) - list_h))
@@ -1108,14 +1141,13 @@ class KeyboardSetupScreen(Screen):
                 break
             n, i = rows[r]
             if n is None:
-                put(win, 6 + row, x, ui.clip(f"── {i} ", colw).ljust(colw, "─"),
+                put(win, top_y + row, x, ui.clip(f"── {i} ", colw).ljust(colw, "─"),
                     A("accent") if self.focus == 0 else A("dim"))
                 continue
-            kind = f"  — {t('swk.' + i.kind)}" if i.kind else ""
-            label = ("▶ " if n == self.pi else "  ") + pack_label(i) + kind
+            label = ("▶ " if n == self.pi else "  ") + pack_label(i)
             attr = A("sel") if n == self.pi and self.focus == 0 else A("money") if n == self.pi else A("text")
-            put(win, 6 + row, x, ui.clip(label, colw).ljust(colw), attr)
-        y = 6 + list_h + 1
+            put(win, top_y + row, x, ui.clip(label, colw).ljust(colw), attr)
+        y = top_y + list_h + 1
         dw = min(90, w - 4)
         lines = []
         if self.packs:
@@ -1126,9 +1158,17 @@ class KeyboardSetupScreen(Screen):
             elif i.source == "user":
                 lines.append((t("sd.user_d", path=_short_path(i.path)), A("text")))
             else:
-                lines.append((t("sd.pack_d", kind=t("swk." + i.kind), source=i.source,
-                                license=LICENSES.get(i.source, "")), A("text")))
-        lines.append((t("sd.add", path=_short_path(KS.user_dirs()[0])), A("dim")))
+                lic = KS.SOURCES.get(i.source, ("", ""))[0]
+                by = t("sd.by", who=i.author) if i.author and i.author != i.source else ""
+                lines.append((t("sd.pack_d", source=i.source, license=lic) + by, A("text")))
+        info = t("sd.live") if self.keys.live else t("sd.compat")
+        if self.lat is not None:
+            ms = int(self.lat * 1000)
+            info += " · " + t("sd.lat", ms=ms)
+            if ms > 80:
+                info += " · " + t("sd.bt")
+        lines.append((info, A("money") if self.lat and self.lat > 0.08 else A("dim")))
+        lines.append((t("sd.add", path=_short_path(KS.user_dirs()[0])), A("faint")))
         out = []
         for text, attr in lines:
             out += [(ln, attr) for ln in wrap(text, dw)[:2]]
@@ -1141,5 +1181,5 @@ class KeyboardSetupScreen(Screen):
         shown = self.typed[-(box_w - 2):]
         put(win, y + 1, (w - box_w) // 2, ("› " + shown).ljust(box_w), A("key"))
         if h >= y + 9:
-            draw_layout(win, y + 3, (w - KB_W) // 2, lay, (), self.flash, now, fingers=False)
+            draw_layout(win, y + 3, (w - KB_W) // 2, layout_of(self.app), (), self.flash, now, fingers=False)
         center(win, h - 1, ui.clip(t("sd.hint"), w - 2), A("dim"))

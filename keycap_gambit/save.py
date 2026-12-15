@@ -18,7 +18,7 @@ DEFAULTS = {
     "stats": {"runs": 0, "wins": 0, "best_ante": 0, "best_wpm": 0.0, "best_hand": 0,
               "hands": 0, "words": 0},
     "unlocked": ["office", "redmech", "bluemech"],
-    "practice": {"sound": None, "sound_mode": "full", "layout": None, "show_kb": True,
+    "practice": {"sound": None, "sound_mode": "full", "sound_tone": "normal", "sound_stereo": True, "layout": None, "show_kb": True,
                  "test_mode": "time", "test_time": 30, "test_words": 25, "test_punct": False,
                  "text_caps": True, "text_punct": True, "text_accents": True},
     "lessons": {},     # lesson id -> {"stars", "wpm", "acc"}

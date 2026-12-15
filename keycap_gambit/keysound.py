@@ -1,10 +1,22 @@
 """Real mechanical keyboard recordings for the typing school.
 
-Every sound here is a recording of a real keyboard (see sounds/CREDITS.md):
-the Mechvibes built-in packs (CC BY 4.0) and the kbs.im switches (MIT). A pack
-holds, for each physical key, the press (key going down) and the release (key
-coming back up) and when the release happens in the recording, so a keystroke
-can be played whole, as recorded, or only one of its halves.
+Every sound is a recording of a real keyboard (credits in sounds/CREDITS.md):
+the Mechvibes packs (CC BY 4.0), kbs.im (MIT), the Sony keyboard sound dataset
+(MIT, cut by Switchtone), and CC0 recordings from Freesound (some cut by
+Mechanify, the rest by tools/slicer.py). A pack holds, for each physical key,
+the press (key going down), the release (key coming back up) and when the
+release happens in the recording.
+
+How it plays, after what Mechvibes, Klack, Mechanify and kbs.im do:
+
+* In terminals that report real key down / up events (kitty protocol, see
+  kbproto.py) the press sounds when the key goes down and the release when it
+  really comes back up. Holding a key down makes no extra sound.
+* Elsewhere only typed characters arrive, so the release is played after a
+  natural hold time, and auto-repeat (a held key) is recognised and kept quiet.
+* Each key sits where it is on the keyboard in stereo, every stroke gets a
+  slightly different pitch and level (±3 %), and a tone control makes the
+  board deeper or brighter.
 
 You can add your own Mechvibes packs (folder or .zip, config v1 or v2) in
 ~/.local/share/keycap-gambit/soundpacks; packs installed by Mechvibes itself
@@ -17,6 +29,7 @@ import array
 import hashlib
 import io
 import json
+import math
 import os
 import random
 import shutil
@@ -40,12 +53,18 @@ ROWS = (
      "Backslash"),
     ("KeyZ", "KeyX", "KeyC", "KeyV", "KeyB", "KeyN", "KeyM", "Comma", "Period", "Slash"),
 )
-SPECIAL = ("Space", "Enter", "Backspace", "Backquote", "IntlBackslash")
+SPECIAL = ("Space", "Enter", "Backspace", "Backquote", "IntlBackslash", "Tab", "CapsLock", "ShiftLeft",
+           "ShiftRight", "ControlLeft", "ControlRight", "AltLeft", "AltRight", "MetaLeft", "Escape",
+           "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight")
 CODES = tuple(dict.fromkeys([c for row in ROWS for c in row] + list(SPECIAL)))
-# Scancodes used as key names by Mechvibes v1 packs.
+BIG_KEYS = ("Space", "Enter", "Backspace", "ShiftLeft", "ShiftRight", "Tab", "CapsLock")
+# Key names used by Mechvibes v1 packs (libuiohook key codes).
 SCANCODE = {"Backquote": 41, "Minus": 12, "Equal": 13, "Backspace": 14, "BracketLeft": 26,
             "BracketRight": 27, "Enter": 28, "Semicolon": 39, "Quote": 40, "Backslash": 43,
-            "Comma": 51, "Period": 52, "Slash": 53, "Space": 57, "IntlBackslash": 86}
+            "Comma": 51, "Period": 52, "Slash": 53, "Space": 57, "IntlBackslash": 86, "Escape": 1,
+            "Tab": 15, "CapsLock": 58, "ShiftLeft": 42, "ShiftRight": 54, "ControlLeft": 29,
+            "AltLeft": 56, "MetaLeft": 3675, "AltRight": 3640, "ControlRight": 3613,
+            "ArrowUp": 57416, "ArrowLeft": 57419, "ArrowRight": 57421, "ArrowDown": 57424}
 for _i, _c in enumerate("1234567890"):
     SCANCODE["Digit" + _c] = 2 + _i
 for _row, _first in (("qwertyuiop", 16), ("asdfghjkl", 30), ("zxcvbnm", 44)):
@@ -53,6 +72,21 @@ for _row, _first in (("qwertyuiop", 16), ("asdfghjkl", 30), ("zxcvbnm", 44)):
         SCANCODE["Key" + _c.upper()] = _first + _i
 
 MODES = ("full", "press", "release")
+TONES = ("normal", "deep", "bright")
+
+
+def key_x(code: str) -> float:
+    """Left-right position of a key on the board, 0 .. 1."""
+    for r, row in enumerate(ROWS):
+        if code in row:
+            c = row.index(code)
+            if code == "Backslash":
+                c = 12 if r == 1 else 11
+            return (c + (0.5, 1.5, 1.8, 2.3)[r]) / 14.5
+    return {"Space": 0.45, "Enter": 0.93, "Backspace": 0.96, "Backquote": 0.02, "IntlBackslash": 0.1,
+            "Tab": 0.03, "CapsLock": 0.04, "ShiftLeft": 0.07, "ShiftRight": 0.9, "ControlLeft": 0.03,
+            "ControlRight": 0.88, "AltLeft": 0.2, "AltRight": 0.68, "MetaLeft": 0.12, "Escape": 0.02,
+            "ArrowUp": 0.92, "ArrowDown": 0.92, "ArrowLeft": 0.87, "ArrowRight": 0.97}.get(code, 0.5)
 
 
 # ================================================================== catalogue
@@ -60,38 +94,76 @@ MODES = ("full", "press", "release")
 class PackInfo:
     id: str
     name: str
-    kind: str          # linear tactile clicky topre buckling alps ("" = unknown)
-    source: str        # "Mechvibes", "kbs.im" or "user"
+    kind: str          # linear tactile clicky topre alps buckling typewriter scissor membrane ("" unknown)
+    source: str        # where the recording comes from, see SOURCES
     path: str          # .kgs file (built in) or the user's pack folder / zip
-    detail: str = ""   # keycaps, notes
+    detail: str = ""   # keycaps, keyboard, notes
+    author: str = ""   # who recorded it
 
+
+SOURCES = {
+    "Mechvibes": ("CC BY 4.0", "Hai Nguyen"),
+    "kbs.im": ("MIT", "Thomas Lai"),
+    "Freesound": ("CC0", ""),
+    "Mechanify": ("CC0", ""),          # Freesound / OpenGameArt recordings cut by Mechanify
+    "Sony": ("MIT", "Sony Corporation"),
+    "user": ("", ""),
+}
 
 BUILTIN = (
-    # id, name, kind, detail
-    ("mv-eg-oreo", "Everglide Oreo", "linear", ""),
-    ("mv-eg-crystal-purple", "Everglide Crystal Purple", "tactile", ""),
-    ("mv-mx-black-pbt", "Cherry MX Black", "linear", "PBT"),
-    ("mv-mx-black-abs", "Cherry MX Black", "linear", "ABS"),
-    ("mv-mx-red-abs", "Cherry MX Red", "linear", "ABS"),
-    ("mv-mx-brown-pbt", "Cherry MX Brown", "tactile", "PBT"),
-    ("mv-mx-brown-abs", "Cherry MX Brown", "tactile", "ABS"),
-    ("mv-mx-blue-pbt", "Cherry MX Blue", "clicky", "PBT"),
-    ("mv-mx-blue-abs", "Cherry MX Blue", "clicky", "ABS"),
-    ("mv-topre-purple", "Topre Purple Hybrid", "topre", "PBT"),
-    ("kb-cream", "NovelKeys Cream", "linear", ""),
-    ("kb-holypanda", "Holy Panda", "tactile", ""),
-    ("kb-alpaca", "Alpaca", "linear", ""),
-    ("kb-turquoise", "Turquoise Tealios", "linear", ""),
-    ("kb-blackink", "Gateron Black Ink", "linear", ""),
-    ("kb-redink", "Gateron Red Ink", "linear", ""),
-    ("kb-mxblack", "Cherry MX Black", "linear", ""),
-    ("kb-mxbrown", "Cherry MX Brown", "tactile", ""),
-    ("kb-mxblue", "Cherry MX Blue", "clicky", ""),
-    ("kb-boxnavy", "Kailh Box Navy", "clicky", ""),
-    ("kb-buckling", "IBM Model M", "buckling", ""),
-    ("kb-bluealps", "SKCM Blue Alps", "alps", ""),
-    ("kb-topre", "Topre", "topre", ""),
+    # id, name, kind, source, detail (keycaps / keyboard), recorded by
+    ("mv-eg-oreo", "Everglide Oreo", "linear", "Mechvibes", "", "Hai Nguyen"),
+    ("fs-thocky", "Thocky custom", "linear", "Freesound", "", "aliyahb"),
+    ("kb-cream", "NovelKeys Cream", "linear", "kbs.im", "", "Thomas Lai"),
+    ("mf-mx-red", "Cherry MX Red", "linear", "Mechanify", "", "handygaber"),
+    ("mv-mx-red-abs", "Cherry MX Red", "linear", "Mechvibes", "ABS", "Hai Nguyen"),
+    ("st-linear", "Red switches", "linear", "Sony", "", "Sony Keyboard Sound Dataset"),
+    ("mv-mx-black-pbt", "Cherry MX Black", "linear", "Mechvibes", "PBT", "Hai Nguyen"),
+    ("mv-mx-black-abs", "Cherry MX Black", "linear", "Mechvibes", "ABS", "Hai Nguyen"),
+    ("fs-leopold-black", "Leopold FC980M", "linear", "Freesound", "Cherry MX Black", "ujonathan"),
+    ("kb-mxblack", "Cherry MX Black", "linear", "kbs.im", "", "Thomas Lai"),
+    ("mf-gateron-black", "Gateron Black", "linear", "Mechanify", "", "el_boss"),
+    ("kb-blackink", "Gateron Black Ink", "linear", "kbs.im", "", "Thomas Lai"),
+    ("kb-redink", "Gateron Red Ink", "linear", "kbs.im", "", "Thomas Lai"),
+    ("kb-alpaca", "Alpaca", "linear", "kbs.im", "", "Thomas Lai"),
+    ("kb-turquoise", "Turquoise Tealios", "linear", "kbs.im", "", "Thomas Lai"),
+    ("fs-razer-yellow", "Razer Yellow", "linear", "Freesound", "", "loganzsound"),
+    ("fs-whitefox", "WhiteFox", "linear", "Freesound", "", "grcekh"),
+    ("fs-custom", "Custom mechanical", "linear", "Freesound", "", "tofu_delivery"),
+    ("kb-holypanda", "Holy Panda", "tactile", "kbs.im", "", "Thomas Lai"),
+    ("mv-eg-crystal-purple", "Everglide Crystal Purple", "tactile", "Mechvibes", "", "Hai Nguyen"),
+    ("mv-mx-brown-pbt", "Cherry MX Brown", "tactile", "Mechvibes", "PBT", "Hai Nguyen"),
+    ("mv-mx-brown-abs", "Cherry MX Brown", "tactile", "Mechvibes", "ABS", "Hai Nguyen"),
+    ("fs-kinesis-brown", "Kinesis Advantage", "tactile", "Freesound", "Cherry MX Brown", "DarcyConroy"),
+    ("kb-mxbrown", "Cherry MX Brown", "tactile", "kbs.im", "", "Thomas Lai"),
+    ("mf-mx-clear", "Cherry MX Clear", "tactile", "Mechanify", "", "humi74"),
+    ("fs-baby-kangaroo", "Gateron Baby Kangaroo", "tactile", "Freesound", "", "redpanda69"),
+    ("st-tactile", "Tactile switches", "tactile", "Freesound", "", "Dustin_Davis"),
+    ("mv-mx-blue-pbt", "Cherry MX Blue", "clicky", "Mechvibes", "PBT", "Hai Nguyen"),
+    ("mv-mx-blue-abs", "Cherry MX Blue", "clicky", "Mechvibes", "ABS", "Hai Nguyen"),
+    ("mf-mx-blue", "Cherry MX Blue", "clicky", "Mechanify", "", "UberBosser"),
+    ("kb-mxblue", "Cherry MX Blue", "clicky", "kbs.im", "", "Thomas Lai"),
+    ("st-clicky", "Blue switches", "clicky", "Sony", "", "Sony Keyboard Sound Dataset"),
+    ("fs-gateron-blue", "Gateron Blue", "clicky", "Freesound", "", "forfii"),
+    ("fs-box-jade", "Kailh Box Jade", "clicky", "Freesound", "", "el_boss"),
+    ("kb-boxnavy", "Kailh Box Navy", "clicky", "kbs.im", "", "Thomas Lai"),
+    ("mf-classic", "Cherry KC 1000", "clicky", "Mechanify", "", "unicaegames"),
+    ("mv-topre-purple", "Topre Purple Hybrid", "topre", "Mechvibes", "PBT", "Hai Nguyen"),
+    ("fs-hhkb", "HHKB Professional", "topre", "Freesound", "", "grcekh"),
+    ("kb-topre", "Topre", "topre", "kbs.im", "", "Thomas Lai"),
+    ("kb-buckling", "IBM Model M", "buckling", "kbs.im", "", "Thomas Lai"),
+    ("fs-model-f", "IBM Model F", "buckling", "Freesound", "", "Fractal_"),
+    ("fs-buckling", "Buckling spring", "buckling", "Freesound", "", "nakkivene66"),
+    ("kb-bluealps", "SKCM Blue Alps", "alps", "kbs.im", "", "Thomas Lai"),
+    ("fs-apple-alps", "Apple Standard Keyboard", "alps", "Freesound", "Alps SKCM Orange", "robni7"),
+    ("fs-omnikey", "Omnikey 101", "alps", "Freesound", "", "zrrion"),
+    ("fs-technics", "Technics", "alps", "Freesound", "", "zrrion"),
+    ("fs-typewriter", "Electric typewriter", "typewriter", "Freesound", "", "zrrion"),
+    ("fs-macbook", "MacBook Pro 2013", "scissor", "Freesound", "", "Sadiquecat"),
+    ("fs-membrane", "Office keyboard", "membrane", "Freesound", "", "Robhog"),
 )
+KIND_ORDER = ("linear", "tactile", "clicky", "topre", "buckling", "alps", "typewriter", "scissor",
+              "membrane", "")
 DEFAULT = "mv-eg-oreo"
 
 
@@ -128,11 +200,13 @@ _catalogue: list[PackInfo] | None = None
 
 
 def catalogue(refresh: bool = False) -> list[PackInfo]:
+    """Built-in packs grouped by switch type, then the user's."""
     global _catalogue
     if _catalogue is None or refresh:
-        built = [PackInfo(i, n, k, "Mechvibes" if i.startswith("mv-") else "kbs.im",
-                          os.path.join(HERE, i + ".kgs"), d) for i, n, k, d in BUILTIN]
-        _catalogue = [p for p in built if os.path.exists(p.path)] + _user_packs()
+        built = [PackInfo(i, n, k, s, os.path.join(HERE, i + ".kgs"), d, a) for i, n, k, s, d, a in BUILTIN]
+        built = [p for p in built if os.path.exists(p.path)]
+        built.sort(key=lambda p: KIND_ORDER.index(p.kind) if p.kind in KIND_ORDER else 99)
+        _catalogue = built + _user_packs()
     return _catalogue
 
 
@@ -145,16 +219,64 @@ def info(pack_id: str | None) -> PackInfo | None:
 
 
 # ====================================================================== packs
+def _onepole(clip, fc: float) -> list:
+    a = 1 - math.exp(-2 * math.pi * fc / RATE)
+    y = 0.0
+    out = [0.0] * len(clip)
+    for i, x in enumerate(clip):
+        y += a * (x - y)
+        out[i] = y
+    return out
+
+
+def _tone(clip, tone: str):
+    """deep: softer highs (like a thicker case or o-rings); bright: crisper top end."""
+    if not clip or tone == "normal":
+        return clip
+    if tone == "deep":
+        lp = _onepole(clip, 1800)
+        lp2 = _onepole(lp, 3500)
+        y = [0.8 * a + 0.2 * x for a, x in zip(lp2, clip)]
+    else:
+        lp = _onepole(clip, 2500)
+        y = [x + 0.9 * (x - a) for a, x in zip(lp, clip)]
+    n = min(len(clip), int(RATE * 0.04))
+    e0 = sum(v * v for v in clip[:n]) ** 0.5
+    e1 = sum(v * v for v in y[:n]) ** 0.5 or 1.0
+    g = min(3.0, e0 / e1)
+    return array.array("h", (max(-32767, min(32767, int(v * g))) for v in y))
+
+
+def _resample(clip, f: float):
+    """Play ``clip`` f times faster (f > 1 = higher pitch), linear interpolation."""
+    n = int(len(clip) / f)
+    out = array.array("h", bytes(2 * n))
+    last = len(clip) - 1
+    for i in range(n):
+        p = i * f
+        k = int(p)
+        if k >= last:
+            out[i] = clip[last]
+        else:
+            fr = p - k
+            out[i] = int(clip[k] + (clip[k + 1] - clip[k]) * fr)
+    return out
+
+
 class Pack:
     """Decoded clips of one recording: {code: (press, release, release_at_samples)}."""
+
+    PITCHES = (1.0, 0.97, 1.03)
 
     def __init__(self, keys: dict):
         self.keys = dict(keys)
         for c in CODES:                    # keys a pack lacks borrow the nearest one
             if c not in self.keys:
                 self.keys[c] = keys.get(_neighbour(c, keys)) or next(iter(keys.values()))
+        self._var: dict = {}
 
-    def clip(self, code: str, mode: str):
+    def clip(self, code: str, mode: str = "full"):
+        """(first sound, release or None, release_at) for a keystroke played without key-up events."""
         press, release, at = self.keys.get(code) or self.keys["KeyF"]
         if mode == "press" or not release:
             return press, None, 0
@@ -162,14 +284,42 @@ class Pack:
             return release, None, 0
         return press, release, at
 
+    def part(self, code: str, which: int, variant: int = 0):
+        """The press (0) or release (1) of a key, in one of three slightly different pitches."""
+        c = (self.keys.get(code) or self.keys["KeyF"])[which]
+        if c is None or not variant:
+            return c
+        k = (id(c), variant)
+        v = self._var.get(k)
+        if v is None:
+            v = self._var[k] = _resample(c, self.PITCHES[variant])
+        return v
+
+    def toned(self, tone: str) -> Pack:
+        if tone == "normal":
+            return self
+        done: dict[int, array.array] = {}
+
+        def t(c):
+            if c is None:
+                return None
+            if id(c) not in done:
+                done[id(c)] = _tone(c, tone)
+            return done[id(c)]
+        return Pack({k: (t(p), t(r), at) for k, (p, r, at) in self.keys.items()})
+
 
 def _neighbour(code: str, keys: dict) -> str:
     if code == "Backquote":
         return "Digit1"
     if code == "IntlBackslash":
         return "KeyZ"
+    if code in ("ShiftLeft", "ShiftRight", "CapsLock", "Tab"):
+        return "Enter" if "Enter" in keys else "KeyF"
     if code in ("Space", "Enter", "Backspace"):
         return "KeyF"
+    if code in SPECIAL:
+        return "KeyJ" if "KeyJ" in keys else "KeyF"
     for row in ROWS:
         if code in row:
             i = row.index(code)
@@ -256,7 +406,7 @@ def _ms(pcm, start_ms: float, end_ms: float):
     return pcm[a:b]
 
 
-def _trim(clip, keep_ms: float = 400.0):
+def _trim(clip, keep_ms: float = 160.0):
     """Start right at the hit (quiet noise before it would make the sound late) and fade the tail."""
     if not clip:
         return clip, 0
@@ -271,7 +421,7 @@ def _trim(clip, keep_ms: float = 400.0):
     fin = min(len(out), int(RATE * 0.0005))
     for i in range(fin):
         out[i] = int(out[i] * i / fin)
-    fade = min(len(out), int(RATE * 0.006))
+    fade = min(len(out), int(RATE * (0.006 if end - start < RATE * keep_ms / 1000 else 0.025)))
     for i in range(fade):
         k = len(out) - fade + i
         out[k] = int(out[k] * (fade - i) / fade)
@@ -424,7 +574,7 @@ def _cache_dir() -> str:
 
 
 def load_user(path: str) -> Pack:
-    stamp = f"{path}|{os.path.getmtime(path)}|v1"
+    stamp = f"{path}|{os.path.getmtime(path)}|v2"
     cached = os.path.join(_cache_dir(), hashlib.sha1(stamp.encode()).hexdigest()[:16] + ".kgs")
     if os.path.exists(cached):
         return load_builtin(cached)
@@ -452,9 +602,15 @@ def code_for(ch: str, layout=None) -> str:
         return "Space"
     if ch in ("\n", "ENTER"):
         return "Enter"
-    if ch == "BACKSPACE":
+    if ch in ("BACKSPACE", "CTRL_W"):
         return "Backspace"
-    if layout is not None:
+    if ch == "ESC":
+        return "Escape"
+    if ch == "TAB":
+        return "Tab"
+    if ch in ("UP", "DOWN", "LEFT", "RIGHT"):
+        return "Arrow" + ch.title()
+    if layout is not None and len(ch) == 1:
         strokes = layout.strokes(ch)
         if strokes:
             _lbl, r, c, _f = strokes[-1]
@@ -472,44 +628,70 @@ def code_for(ch: str, layout=None) -> str:
 
 
 # ==================================================================== player
+REPEAT_GAP = 0.085           # auto-repeat sends the same key faster than anyone can type it
+FIRST_REPEAT = (0.2, 0.9)    # ...after a first delay of 250-660 ms
+
+
 class KeyPlayer:
-    """Plays the selected pack on its own low-latency stream."""
+    """Plays the selected pack on its own low-latency stereo stream.
+
+    ``down`` / ``up`` are fed real key events when the terminal reports them
+    (``live``); otherwise ``press`` gets the typed characters.
+    """
 
     def __init__(self, audio):
         from .audio import Mixer
         self.audio = audio
         self.mixer = Mixer(RATE, enabled=audio.enabled, dump_path=os.environ.get("KG_KEYS_DUMP"),
-                           name="keys")
-        self.packs: dict[str, Pack] = {}
+                           name="keys", channels=2)
+        self.packs: dict[tuple, Pack] = {}
         self.errors: dict[str, str] = {}
         self.current: str | None = None
         self.mode = "full"
+        self.tone = "normal"
+        self.width = 0.6
         self.layout = None
-        self._building: str | None = None
+        self.live = False
+        self._building: tuple | None = None
         self._lock = threading.Lock()
         self.rng = random.Random()
+        self.held: dict[str, float] = {}     # keys down right now (live mode)
+        self._last_code: str | None = None
+        self._last_t = 0.0
 
-    def select(self, pack_id: str | None, mode: str = "full", layout=None) -> None:
+    # -------------------------------------------------------------- selection
+    def select(self, pack_id: str | None, mode: str = "full", layout=None, tone: str = "normal",
+               stereo: bool = True) -> None:
         p = info(pack_id)
         self.current = p.id if p else None
         self.mode = mode if mode in MODES else "full"
+        self.tone = tone if tone in TONES else "normal"
+        self.width = 0.6 if stereo else 0.0
         self.layout = layout
         self._kick()
 
+    @property
+    def _key(self) -> tuple:
+        return (self.current, self.tone)
+
     def _kick(self) -> None:
         with self._lock:
-            want = self.current
-            if want is None or want in self.packs or want in self.errors or self._building:
+            want = self._key
+            if (want[0] is None or want in self.packs or want[0] in self.errors
+                    or self._building is not None):
                 return
             self._building = want
         threading.Thread(target=self._build, args=(want,), daemon=True).start()
 
-    def _build(self, pid: str) -> None:
+    def _build(self, key: tuple) -> None:
+        pid, tone = key
         try:
-            pack = load(info(pid))
+            base = self.packs.get((pid, "normal")) or load(info(pid))
+            pack = base.toned(tone)
             with self._lock:
-                self.packs[pid] = pack
-                for old in [k for k in self.packs if k != self.current][:-4]:
+                self.packs[(pid, "normal")] = base
+                self.packs[key] = pack
+                for old in [k for k in self.packs if k[0] != self.current][:-6]:
                     del self.packs[old]
         except Exception as e:  # a broken user pack must not break the game
             self.errors[pid] = str(e) or type(e).__name__
@@ -520,7 +702,7 @@ class KeyPlayer:
 
     @property
     def ready(self) -> bool:
-        return self.current in self.packs
+        return self._key in self.packs
 
     @property
     def error(self) -> str | None:
@@ -532,17 +714,79 @@ class KeyPlayer:
             time.sleep(0.01)
         return self.ready
 
-    def press(self, ch: str) -> None:
-        pack = self.packs.get(self.current)
-        if pack is None or not self.audio.enabled:
-            return
+    def latency(self) -> float | None:
+        try:
+            return self.mixer.latency()
+        except Exception:
+            return None
+
+    # ---------------------------------------------------------------- playing
+    def _pack(self) -> Pack | None:
+        if not self.audio.enabled:
+            return None
         if not self.mixer.active:
             self.mixer.set_enabled(True)
-        press, release, at = pack.clip(code_for(ch, self.layout), self.mode)
-        g = self.rng.uniform(0.88, 1.0) * self.audio.sfx_vol / 0.8
-        self.mixer.play_pcm(press, g)
-        if release:
-            self.mixer.play_pcm(release, g * 0.95, at / RATE)
+        return self.packs.get(self._key)
+
+    def _play(self, pack: Pack, code: str, which: int, delay: float = 0.0, tag=None, gain=1.0) -> None:
+        clip = pack.part(code, which, self.rng.randrange(3))
+        if not clip:
+            return
+        g = gain * self.rng.uniform(0.9, 1.0) * self.audio.sfx_vol / 0.8
+        pan = (key_x(code) - 0.5) * 2 * self.width
+        self.mixer.play_pcm(clip, g, delay, pan, tag)
+
+    def down(self, code: str | None) -> None:
+        """A key really went down (live mode)."""
+        pack = self._pack()
+        if pack is None or code is None:
+            return
+        self.held[code] = time.monotonic()
+        self.mixer.stop(("p", code), 0.004)       # the same key can't sound twice at once
+        self.mixer.stop(("r", code), 0.004)
+        if self.mode != "release":
+            self._play(pack, code, 0, tag=("p", code))
+
+    def up(self, code: str | None) -> None:
+        """A key really came back up (live mode)."""
+        self.held.pop(code, None)
+        pack = self._pack()
+        if pack is None or code is None or self.mode == "press":
+            return
+        self._play(pack, code, 1, tag=("r", code), gain=1.0 if self.mode == "release" else 0.95)
+
+    def press(self, ch: str) -> None:
+        """A typed character (terminals without key-up events)."""
+        if self.live:
+            return                                  # the real events already made the sound
+        pack = self._pack()
+        if pack is None:
+            return
+        code = code_for(ch, self.layout)
+        now = time.monotonic()
+        gap = now - self._last_t
+        same = code == self._last_code
+        self._last_t, self._last_code = now, code
+        if same and gap < REPEAT_GAP:
+            # the key is being held down: auto-repeat. No new stroke; its release
+            # (and a press that was waiting to see if this was a repeat) wait.
+            self.mixer.stop(("maybe", code))
+            self.mixer.stop(("r", code))
+            if self.mode != "press":
+                self._play(pack, code, 1, delay=0.1, tag=("r", code))
+            return
+        # the first repeat comes after a longer delay: hold that press back a
+        # moment, the next repeat (if any) will cancel it.
+        wait = 0.05 if same and FIRST_REPEAT[0] <= gap <= FIRST_REPEAT[1] else 0.0
+        self.mixer.stop(("p", code), 0.004)
+        if self.mode == "release":
+            self._play(pack, code, 1, delay=wait, tag=("maybe", code) if wait else ("r", code))
+            return
+        self._play(pack, code, 0, delay=wait, tag=("maybe", code) if wait else ("p", code))
+        if self.mode == "full":
+            _p, _r, at = pack.keys.get(code) or pack.keys["KeyF"]
+            hold = at / RATE if at else 0.095
+            self._play(pack, code, 1, delay=wait + hold, tag=("r", code), gain=0.95)
 
     def close(self) -> None:
         self.mixer.close()

@@ -12,7 +12,7 @@ import time
 
 from . import __version__
 from . import content as C
-from . import ui
+from . import kbproto, ui
 from . import words as W
 from .audio import AudioEngine
 from .engine import Run, Shop, fmt_mult, gadget_desc
@@ -95,6 +95,14 @@ class App:
                                  sfx_vol=self.save["sfx_vol"], music_vol=self.save["music_vol"])
         self.run: Run | None = None
         self.keyplayer = None
+        # real key down / up events (kitty keyboard protocol), for the keyboard sounds
+        self.kitty = False
+        if not getattr(args, "no_kitty", False) and kbproto.likely_supported():
+            try:
+                self.kitty = kbproto.probe(scr)
+            except Exception:
+                self.kitty = False
+        self.kparser = kbproto.Parser()
         self.running = True
         self.overlays: list[Screen] = []
         self.toast_text = ""
@@ -144,6 +152,8 @@ class App:
         try:
             self._loop()
         finally:
+            if self.kitty:
+                kbproto.disable()
             if self.keyplayer is not None:
                 self.keyplayer.close()
             self.audio.close()
@@ -155,25 +165,34 @@ class App:
         except curses.error:
             pass
         ui.init_colors()
-        scr.keypad(True)
+        scr.keypad(not self.kitty)          # kitty mode: we parse the escape codes ourselves
+        if self.kitty:
+            kbproto.enable()
         while self.running:
             scr.timeout(16)
-            keys = []
+            raw = []
             try:
                 k = scr.get_wch()
             except curses.error:
                 k = None
             scr.timeout(0)
             while k is not None:
-                nk = ui.normalize_key(k)
-                if nk:
-                    keys.append(nk)
+                raw.append(k)
                 try:
                     k = scr.get_wch()
                 except curses.error:
                     k = None
             now = time.monotonic()
-            for nk in keys:
+            if self.kitty:
+                events = self.kparser.feed(raw, now)
+            else:
+                events = [kbproto.KeyEvent(ui.normalize_key(k), None) for k in raw]
+            for ev in events:
+                if self.kitty and ev.code is not None:
+                    self._key_sound(ev)
+                if ev.kind == kbproto.RELEASE or not ev.name:
+                    continue
+                nk = ev.name
                 if nk == "CTRL_C":
                     self.running = False
                     break
@@ -185,6 +204,17 @@ class App:
             for o in list(self.overlays):
                 o.update(now)
             self.draw(now)
+
+    def _key_sound(self, ev) -> None:
+        """Real key events go straight to the keyboard sound, before anything else."""
+        kp = self.keyplayer
+        if kp is None:
+            return
+        target = self.overlays[-1] if self.overlays else self.screen
+        if ev.kind == kbproto.PRESS and getattr(target, "key_sounds", False):
+            kp.down(ev.code)
+        elif ev.kind == kbproto.RELEASE and ev.code in kp.held:
+            kp.up(ev.code)
 
     def draw(self, now: float) -> None:
         scr = self.scr
@@ -1666,6 +1696,8 @@ def parse_args(argv=None):
     p = argparse.ArgumentParser(prog="keycap-gambit",
                                 description="A Balatro-like typing roguelike for your terminal.")
     p.add_argument("--mute", action="store_true", help="start without sound")
+    p.add_argument("--no-kitty", action="store_true",
+                   help="do not use the kitty keyboard protocol (real key up/down events)")
     p.add_argument("--lang", choices=UI_LANGS, help="interface language")
     p.add_argument("--unlock-all", action="store_true", help="unlock every keyboard")
     p.add_argument("--seed", type=int, help="fixed random seed for the run")

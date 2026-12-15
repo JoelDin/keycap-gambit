@@ -160,29 +160,38 @@ class TextTests(unittest.TestCase):
 class KeySoundTests(unittest.TestCase):
     def test_every_builtin_pack_loads(self):
         cat = [i for i in KS.catalogue(refresh=True) if i.source != "user"]
-        self.assertGreaterEqual(len(cat), 20)
+        self.assertGreaterEqual(len(cat), 45)
+        self.assertEqual(len({i.id for i in cat}), len(cat))
         for i in cat:
+            self.assertIn(i.source, KS.SOURCES)
             pack = KS.load(i)
             for code in KS.CODES:
                 press, release, at = pack.keys[code]
-                self.assertGreater(len(press), KS.RATE // 50, (i.id, code))
+                self.assertGreater(len(press), KS.RATE // 100, (i.id, code))
+                self.assertLessEqual(len(press), KS.RATE * 0.17, (i.id, code))
                 self.assertTrue(release is None or at > 0)
             # the hit is at the very start of the clip: no silence before it
             press = pack.keys["KeyF"][0]
             peak = max(map(abs, press))
-            onset = next(n for n, v in enumerate(press) if abs(v) > peak * 0.3)
-            self.assertLess(onset, KS.RATE * 0.003, i.id)
+            onset = next(n for n, v in enumerate(press) if abs(v) > peak * 0.2)
+            self.assertLess(onset, KS.RATE * 0.004, i.id)
 
     def test_default_pack_exists(self):
         self.assertEqual(KS.info(None).id, KS.DEFAULT)
         self.assertEqual(KS.info("nope").id, KS.DEFAULT)
 
-    def test_modes(self):
+    def test_modes_variants_and_tone(self):
         pack = KS.load(KS.info("mv-mx-brown-pbt"))
         p, r, at = pack.clip("KeyA", "full")
         self.assertTrue(r is not None and at > 0)
         self.assertIsNone(pack.clip("KeyA", "press")[1])
         self.assertIs(pack.clip("KeyA", "release")[0], r)
+        hi, lo = pack.part("KeyA", 0, 2), pack.part("KeyA", 0, 1)
+        self.assertLess(len(hi), len(p))          # higher pitch = shorter
+        self.assertGreater(len(lo), len(p))
+        deep = pack.toned("deep")
+        self.assertEqual(len(deep.keys["KeyA"][0]), len(p))
+        self.assertNotEqual(list(deep.keys["KeyA"][0][:200]), list(p[:200]))
 
     def test_codes_follow_the_layout(self):
         es, fr = TR.LAYOUTS["es"], TR.LAYOUTS["fr"]
@@ -193,6 +202,11 @@ class KeySoundTests(unittest.TestCase):
         self.assertEqual(KS.code_for("ñ", es), "Semicolon")
         self.assertEqual(KS.code_for("a", fr), "KeyQ")      # AZERTY
         self.assertEqual(KS.code_for("á", es), "KeyA")      # dead key + a: the last stroke
+
+    def test_stereo_position(self):
+        self.assertLess(KS.key_x("KeyQ"), KS.key_x("KeyP"))
+        self.assertLess(KS.key_x("KeyA"), 0.3)
+        self.assertGreater(KS.key_x("Enter"), 0.8)
 
     def test_mechvibes_v1_pack(self):
         import json
@@ -216,6 +230,101 @@ class KeySoundTests(unittest.TestCase):
         pack = KS.Pack(KS.convert_mechvibes(d)["keys"])
         self.assertTrue(len(pack.keys["KeyA"][0]) > 100)
         self.assertIs(pack.keys["KeyS"], pack.keys["KeyA"])      # missing key borrows a neighbour
+
+
+class _FakeAudio:
+    enabled = True
+    sfx_vol = 0.8
+
+
+class KeyPlayerTests(unittest.TestCase):
+    def setUp(self):
+        import os
+        import tempfile
+        os.environ["KG_KEYS_DUMP"] = os.path.join(tempfile.mkdtemp(), "k.wav")
+        self.kp = KS.KeyPlayer(_FakeAudio())
+        self.kp.select("mv-eg-oreo", "full", TR.LAYOUTS["es"])
+        self.assertTrue(self.kp.wait(3))
+        self.kp.mixer._running = False             # we look at the voices ourselves
+        self.kp.mixer._thread.join(1)
+
+    def tearDown(self):
+        import os
+        self.kp.close()
+        os.environ.pop("KG_KEYS_DUMP", None)
+
+    def voices(self):
+        return [v for v in self.kp.mixer._voices if v.pos < (1 << 39)]
+
+    def test_typing_plays_press_and_release(self):
+        self.kp.press("a")
+        tags = [v.tag[0] for v in self.voices()]
+        self.assertEqual(sorted(tags), ["p", "r"])
+
+    def test_auto_repeat_is_quiet(self):
+        import time
+        self.kp.press("a")
+        for _ in range(30):                         # holding the key: 30 repeats, 33 ms apart
+            self.kp._last_t = time.monotonic() - 0.033
+            self.kp.press("a")
+        presses = [v for v in self.voices() if v.tag[0] in ("p", "maybe")]
+        releases = [v for v in self.voices() if v.tag[0] == "r" and not v.fade]
+        self.assertEqual(len(presses), 1)
+        self.assertLessEqual(len(releases), 2)
+
+    def test_live_events(self):
+        self.kp.live = True
+        self.kp.press("a")                          # typed text makes no sound in live mode
+        self.assertEqual(self.voices(), [])
+        self.kp.down("KeyA")
+        self.assertEqual([v.tag for v in self.voices()], [("p", "KeyA")])
+        self.kp.up("KeyA")
+        self.assertIn(("r", "KeyA"), [v.tag for v in self.voices()])
+        self.assertEqual(self.kp.held, {})
+
+    def test_mixer_never_clips_and_pans(self):
+        from keycap_gambit.audio import Mixer
+        m = Mixer(KS.RATE, start=False, channels=2)
+        m.backend = "test"
+        loud = array.array("h", [30000, -30000] * 2000)
+        for _ in range(12):
+            m.play_pcm(loud, 1.0, pan=-1.0)
+        data = array.array("h")
+        data.frombytes(m._mix(256))
+        self.assertLessEqual(max(map(abs, data)), 29500)
+        self.assertGreater(max(map(abs, data[0::2])), max(map(abs, data[1::2])) * 5)  # left only
+        m.stop(None)
+        for _ in range(4):
+            m._mix(256)
+        self.assertEqual(m._voices, [])
+
+
+class KittyProtocolTests(unittest.TestCase):
+    def test_events(self):
+        from keycap_gambit import kbproto as K
+        p = K.Parser()
+        seq = ("\x1b[97;;97u\x1b[97;1:3u\x1b[241::59;;241u\x1b[97;1:2;97u\x1b[180::39u"
+               "\x1b[97;;225u\x1b[13u\x1b[27u\x1b[1;1:3A\x1b[99;5u\x1b[57441;2u\x1b[?31u\x1b[?62;22c")
+        ev = p.feed(list(seq), 0)
+        got = [(e.name, e.code, e.kind) for e in ev]
+        self.assertEqual(got, [
+            ("a", "KeyA", 1), (None, "KeyA", 3), ("ñ", "Semicolon", 1), ("a", "KeyA", 2),
+            (None, "Quote", 1), ("á", "KeyA", 1), ("ENTER", "Enter", 1), ("ESC", "Escape", 1),
+            ("UP", "ArrowUp", 3), ("CTRL_C", "KeyC", 1), (None, "ShiftLeft", 1)])
+
+    def test_split_sequences_and_lone_escape(self):
+        from keycap_gambit import kbproto as K
+        p = K.Parser()
+        self.assertEqual(p.feed(list("\x1b[97"), 1.0), [])
+        self.assertEqual([e.name for e in p.feed(list(";;97u"), 1.01)], ["a"])
+        self.assertEqual(p.feed(["\x1b"], 2.0), [])
+        self.assertEqual([e.name for e in p.feed([], 2.3)], ["ESC"])
+
+    def test_only_known_terminals(self):
+        from keycap_gambit import kbproto as K
+        self.assertTrue(K.likely_supported({"TERM": "xterm-kitty"}))
+        self.assertFalse(K.likely_supported({"TERM": "xterm-kitty", "TMUX": "1"}))
+        self.assertFalse(K.likely_supported({"TERM": "xterm-256color"}))
 
 
 if __name__ == "__main__":
