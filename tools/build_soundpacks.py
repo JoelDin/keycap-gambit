@@ -37,6 +37,7 @@ import slicer  # noqa: E402
 from freesound_sources import SOURCES as FREESOUND  # noqa: E402
 
 from keycap_gambit import keysound as K  # noqa: E402
+import denoise  # noqa: E402
 
 MECHVIBES = {
     "cherrymx-black-abs": "mv-mx-black-abs",
@@ -140,7 +141,9 @@ def main() -> int:
         if only and pid not in only:
             continue
         pack = fn(src)
-        K.write_pack(pack, os.path.join(args.out, pid + ".kgs"))
+        out = os.path.join(args.out, pid + ".kgs")
+        K.write_pack(pack, out)
+        denoise.clean_file(out)                  # take the room / mic hiss out of every clip
         n = len({id(p) for p, _r, _a in pack["keys"].values()})
         print(f"{pid:22} {n:3d} different strokes")
     return 0
