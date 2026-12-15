@@ -763,6 +763,8 @@ class TypingTestScreen(Screen):
         super().__init__(app)
         self.cfg = cfg
         self.keys = keys_of(app)
+        self.layout = layout_of(app)
+        self.flash: dict = {}
         self.restart()
 
     def restart(self):
@@ -810,6 +812,7 @@ class TypingTestScreen(Screen):
         if len(k) != 1:
             return
         self.keys.press(k)
+        flash_key(self.layout, k, self.flash, now, "key_flash" if k == self.next_char() else "k_wrong")
         res = s.type_char(k, now)
         if res == "done":
             self.finish(now)
@@ -817,6 +820,14 @@ class TypingTestScreen(Screen):
     def update(self, now):
         if self.session.tick(now):
             self.finish(now)
+
+    def next_char(self) -> str:
+        """The character the player should type now (a space once the word is complete)."""
+        s = self.session
+        if s.idx >= len(s.words):
+            return ""
+        word, typed = s.words[s.idx], s.typed[s.idx] if s.idx < len(s.typed) else ""
+        return word[len(typed)] if len(typed) < len(word) else " "
 
     def finish(self, now):
         s, app = self.session, self.app
@@ -911,7 +922,18 @@ class TypingTestScreen(Screen):
             top = f"{s.time_left(now):.0f}"
         else:
             top = f"{s.done_words}/{len(s.words)}"
-        y0 = max(3, (h - 6) // 2 - 2)
+        # text block (header + 3 lines = 7 rows) and, if it fits, the player's keyboard under it
+        from . import kbdesign as KD
+        from .workshop import design_of
+        got = KD.fit(design_of(self.app), h - 4 - 9 - 2, w - 2)
+        kb_h = KD.size(*got)[0] if got else 0
+        if got:
+            y0 = 2 + max(1, (h - 5 - (9 + kb_h)) // 2) + 2
+            nxt = self.next_char()
+            targets = self.layout.strokes(nxt) if nxt else ()
+            draw_school_kb(self.app, win, y0 + 7, y0 + 6 + kb_h, targets, self.flash, now, fingers=False)
+        else:
+            y0 = max(3, (h - 6) // 2 - 2)
         put(win, y0 - 2, x, top, A("money"))
         if s.start is not None:
             live = f"{s.wpm(now):.0f} {t('rs.wpm')}  {s.accuracy() * 100:.0f}%"
