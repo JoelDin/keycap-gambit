@@ -586,9 +586,19 @@ def size(d: Design, unit: int = 4, tall: bool = False, art: bool = True) -> tupl
     return h, w
 
 
-def fit(d: Design, max_h: int, max_w: int, allow_tall: bool = True, allow_art: bool = True):
-    """Biggest way to draw ``d`` in the room given: (design, unit, tall, art) or None."""
+def fit(d: Design, max_h: int, max_w: int, allow_tall: bool = True, allow_art: bool = True,
+        prefer_tall: bool = False):
+    """Biggest way to draw ``d`` in the room given: (design, unit, tall, art) or None.
+
+    ``prefer_tall``: a board with real key height (and its skirt) beats one with the drawing
+    or the F-row; only a room too low for any tall board gets the flat one."""
     tries = []
+    if prefer_tall and allow_tall:
+        for unit in (4, 3):
+            for dd in (d, Design(d.board.without_frow(), d.theme, d.art, d.name)):
+                if allow_art and dd.art is not None:
+                    tries.append((dd, unit, True, True))
+                tries.append((dd, unit, True, False))
     for unit in (4, 3):
         for dd in (d, Design(d.board.without_frow(), d.theme, d.art, d.name)):
             if allow_tall:

@@ -49,7 +49,7 @@ def game_keyboard(app, win, top: int, bottom: int, x0: int, width: int, colors: 
     if not design_in_game(app):
         return None
     d = design_of(app)
-    got = KD.fit(d, bottom - top + 1, width, allow_tall=False)
+    got = KD.fit(d, bottom - top + 1, width, prefer_tall=True)
     if got is None:
         return None
     dd, unit, tall, art = got
@@ -62,7 +62,7 @@ def game_keyboard(app, win, top: int, bottom: int, x0: int, width: int, colors: 
 def game_keyboard_height(app, room: int, width: int) -> int | None:
     if not design_in_game(app):
         return None
-    got = KD.fit(design_of(app), room, width, allow_tall=False)
+    got = KD.fit(design_of(app), room, width, prefer_tall=True)
     if got is None:
         return None
     return KD.size(*got)[0]

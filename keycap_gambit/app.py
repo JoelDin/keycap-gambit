@@ -858,7 +858,8 @@ class PlayScreen(Screen):
         text_top = y + 2
         spacing = 2 if h >= 28 else 1
         from .workshop import game_colors, game_keyboard, game_keyboard_height
-        room = min(h - 2 - (text_top + 3 * spacing + 3), 12)
+        # the keyboard gets the rows the text leaves (the score breakdown scrolls if it must)
+        room = h - 2 - (text_top + 3 * spacing + 3)
         dh = game_keyboard_height(self.app, room, rw) if room > kh else None
         kb_y = h - (dh or kh) - 2
         if self.state in ("ready", "typing"):
@@ -1349,7 +1350,7 @@ class ShopScreen(Screen):
         # keyboard + boss info
         ky = gy + 2
         from .workshop import game_colors, game_keyboard, game_keyboard_height
-        dh = game_keyboard_height(self.app, min(h - 4 - ky, 11), w - 4)
+        dh = game_keyboard_height(self.app, h - 4 - ky, w - 4)
         if dh:
             game_keyboard(self.app, win, ky, ky + dh - 1, 0, w, game_colors(self.app, run.switches, self.flash, now))
             draw_switch_legend(win, ky + dh, run.switches, h - 3)
