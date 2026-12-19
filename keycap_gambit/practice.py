@@ -11,7 +11,7 @@ from . import keysound as KS
 from . import trainer as TR
 from . import ui
 from . import words as W
-from .app import Menu, MenuScreen, Screen
+from .app import MenuScreen, Screen
 from .i18n import NATIVE_NAMES, get_lang, t
 from .ui import A, center, put, wrap
 
@@ -205,55 +205,6 @@ def flash_key(layout: TR.Layout, ch: str, flash: dict, now: float, attr: str) ->
 
 
 # ===================================================================== hub
-class PracticeHubScreen(Screen):
-    music = "menu"
-    ITEMS = ["course", "test", "text", "sound", "workshop", "back"]
-
-    def __init__(self, app):
-        super().__init__(app)
-        self.menu = Menu(self.ITEMS)
-        keys_of(app)
-
-    def key(self, k, now):
-        app = self.app
-        if k == "ESC":
-            app.audio.play("back")
-            app.goto(MenuScreen(app))
-            return
-        choice = self.menu.key(k, app.audio)
-        if choice == "course":
-            app.goto(CourseScreen(app))
-        elif choice == "test":
-            app.goto(TestSetupScreen(app))
-        elif choice == "text":
-            app.goto(TextSetupScreen(app))
-        elif choice == "sound":
-            app.goto(KeyboardSetupScreen(app))
-        elif choice == "workshop":
-            from .workshop import WorkshopScreen
-            app.goto(WorkshopScreen(app, PracticeHubScreen))
-        elif choice == "back":
-            app.goto(MenuScreen(app))
-
-    def draw(self, win, now):
-        h, w = win.getmaxyx()
-        ui.draw_logo(win, 2, now * 2)
-        center(win, 5, t("pr.title"), A("title"))
-        labels = {i: t("pr." + i) for i in self.ITEMS}
-        gap = 2 if 8 + len(self.ITEMS) * 2 + 2 <= h - 3 else 1
-        self.menu.draw(win, 8, labels, 30, gap)
-        sel = self.ITEMS[self.menu.i]
-        if sel != "back":
-            for n, line in enumerate(wrap(t(f"pr.{sel}.d"), min(70, w - 6))[:2]):
-                center(win, 8 + len(self.ITEMS) * gap + n, line, A("accent"))
-        done = sum(1 for les in TR.LESSONS if self.app.save["lessons"].get(les.id, {}).get("stars"))
-        stars = sum(r.get("stars", 0) for r in self.app.save["lessons"].values())
-        center(win, h - 3, ui.clip(t("pr.status", done=done, total=len(TR.LESSONS), stars=stars,
-                                     sound=sound_name(self.app), layout=layout_of(self.app).name), w - 2),
-               A("dim"))
-        center(win, h - 2, t("menu.hint"), A("faint"))
-
-
 # ================================================================== course
 class CourseScreen(Screen):
     music = "menu"
@@ -273,7 +224,7 @@ class CourseScreen(Screen):
         n = len(TR.LESSONS)
         if k == "ESC":
             app.audio.play("back")
-            app.goto(PracticeHubScreen(app))
+            app.goto(MenuScreen(app, "learn"))
         elif k in ("UP", "k"):
             self.i = (self.i - 1) % n
             app.audio.play("select")
@@ -568,17 +519,46 @@ class LessonScreen(Screen):
 
 
 # ============================================================== test setup
+FREE_KINDS = ("text", "time", "words")
+
+
+def free_kind(app) -> str:
+    k = prefs(app).get("free_kind")
+    return k if k in FREE_KINDS else "text"
+
+
+def free_setup(app, focus: int | None = None):
+    """'Type freely': endless texts or a speed test, chosen on the first row of one screen."""
+    return (TextSetupScreen if free_kind(app) == "text" else TestSetupScreen)(app, focus)
+
+
+def change_free_kind(app, d: int) -> None:
+    p = prefs(app)
+    kind = _cycle(list(FREE_KINDS), free_kind(app), d)
+    p["free_kind"] = kind
+    if kind != "text":
+        p["test_mode"] = kind
+    app.audio.play("select")
+    app.goto(free_setup(app, 0))
+
+
+def draw_free_head(win, app, w: int) -> None:
+    center(win, 1, t("fr.title"), A("title"))
+    for n, line in enumerate(wrap(t(f"fr.kind.{free_kind(app)}.d"), min(76, w - 4))[:2]):
+        center(win, 2 + n, line, A("dim"))
+
+
 class TestSetupScreen(Screen):
     music = "menu"
-    ROWS = ["mode", "amount", "punct", "lang", "start"]
+    ROWS = ["kind", "amount", "punct", "lang", "start"]
 
-    def __init__(self, app):
+    def __init__(self, app, focus: int | None = None):
         super().__init__(app)
-        self.i = len(self.ROWS) - 1
+        self.i = len(self.ROWS) - 1 if focus is None else focus
 
     def config(self) -> dict:
         p = prefs(self.app)
-        mode = p.get("test_mode", "time")
+        mode = free_kind(self.app) if free_kind(self.app) != "text" else p.get("test_mode", "time")
         amount = p.get("test_time", 30) if mode == "time" else p.get("test_words", 25)
         return {"kind": "test", "mode": mode, "amount": amount, "punct": p.get("test_punct", False),
                 "lang": self.app.typing_lang}
@@ -588,7 +568,7 @@ class TestSetupScreen(Screen):
         if k == "ESC":
             app.audio.play("back")
             app.save.write()
-            app.goto(PracticeHubScreen(app))
+            app.goto(MenuScreen(app, "free"))
             return
         if k in ("UP", "DOWN"):
             self.i = (self.i + (1 if k == "DOWN" else -1)) % len(self.ROWS)
@@ -603,9 +583,10 @@ class TestSetupScreen(Screen):
             return
         d = -1 if k == "LEFT" else 1
         row = self.ROWS[self.i]
-        if row == "mode":
-            p["test_mode"] = "words" if p.get("test_mode", "time") == "time" else "time"
-        elif row == "amount":
+        if row == "kind":
+            change_free_kind(app, d)
+            return
+        if row == "amount":
             if p.get("test_mode", "time") == "time":
                 p["test_time"] = _cycle(TIMES, p.get("test_time", 30), d)
             else:
@@ -618,21 +599,21 @@ class TestSetupScreen(Screen):
 
     def draw(self, win, now):
         h, w = win.getmaxyx()
-        center(win, 1, t("ts.title"), A("title"))
+        draw_free_head(win, self.app, w)
         cfg = self.config()
         bw = min(60, w - 6)
         x = (w - bw) // 2
         values = {
-            "mode": t("ts.time") if cfg["mode"] == "time" else t("ts.words"),
+            "kind": t("fr.kind." + cfg["mode"]),
             "amount": (f"{cfg['amount']} s" if cfg["mode"] == "time" else str(cfg["amount"])),
             "punct": t("yes") if cfg["punct"] else t("no"),
             "lang": NATIVE_NAMES.get(cfg["lang"], cfg["lang"]),
             "start": "",
         }
-        labels = {"mode": t("ts.mode"), "amount": t("ts.amount_t") if cfg["mode"] == "time" else t("ts.amount_w"),
+        labels = {"kind": t("fr.kind"), "amount": t("ts.amount_t") if cfg["mode"] == "time" else t("ts.amount_w"),
                   "punct": t("ts.punct"), "lang": t("opt.type_lang"), "start": "▶ " + t("ts.start")}
         for n, row in enumerate(self.ROWS):
-            y = 4 + n * 2
+            y = 5 + n * 2
             sel = n == self.i
             put(win, y, x, ("▶ " if sel and row != "start" else "  ") + labels[row],
                 A("sel") if sel else A("text") if row != "start" else A("money"))
@@ -641,7 +622,7 @@ class TestSetupScreen(Screen):
                 val = f"◀ {val} ▶" if sel else val
                 put(win, y, x + bw - ui.width_of(val), val, A("money") if sel else A("dim"))
         pb = self.app.save["pbs"].get(pb_key(cfg))
-        y = 4 + len(self.ROWS) * 2 + 1
+        y = 5 + len(self.ROWS) * 2 + 1
         center(win, y, t("ts.pb", wpm=round(pb["wpm"]), acc=round(pb["acc"])) if pb else t("ts.nopb"),
                A("good") if pb else A("faint"))
         hist = [r for r in self.app.save["history"] if r.get("kind") == "test"][-5:][::-1]
@@ -683,11 +664,11 @@ def describe(cfg: dict) -> str:
 # ============================================================== text setup
 class TextSetupScreen(Screen):
     music = "menu"
-    ROWS = ["punct", "caps", "accents", "lang", "start"]
+    ROWS = ["kind", "punct", "caps", "accents", "lang", "start"]
 
-    def __init__(self, app):
+    def __init__(self, app, focus: int | None = None):
         super().__init__(app)
-        self.i = len(self.ROWS) - 1
+        self.i = len(self.ROWS) - 1 if focus is None else focus
         self.seed = random.randrange(1 << 30)
 
     def config(self) -> dict:
@@ -700,7 +681,7 @@ class TextSetupScreen(Screen):
         if k == "ESC":
             app.audio.play("back")
             app.save.write()
-            app.goto(PracticeHubScreen(app))
+            app.goto(MenuScreen(app, "free"))
             return
         if k in ("UP", "DOWN"):
             self.i = (self.i + (1 if k == "DOWN" else -1)) % len(self.ROWS)
@@ -714,6 +695,9 @@ class TextSetupScreen(Screen):
         if k not in ("LEFT", "RIGHT", " "):
             return
         row = self.ROWS[self.i]
+        if row == "kind":
+            change_free_kind(app, -1 if k == "LEFT" else 1)
+            return
         if row in ("punct", "caps", "accents"):
             p["text_" + row] = not p.get("text_" + row, True)
         elif row == "lang":
@@ -722,13 +706,11 @@ class TextSetupScreen(Screen):
 
     def draw(self, win, now):
         h, w = win.getmaxyx()
-        center(win, 1, t("tx.title"), A("title"))
-        for n, line in enumerate(wrap(t("pr.text.d"), min(76, w - 4))[:2]):
-            center(win, 2 + n, line, A("dim"))
+        draw_free_head(win, self.app, w)
         cfg = self.config()
         bw = min(60, w - 6)
         x = (w - bw) // 2
-        labels = {"punct": t("tx.punct"), "caps": t("tx.caps"), "accents": t("tx.accents"),
+        labels = {"kind": t("fr.kind"), "punct": t("tx.punct"), "caps": t("tx.caps"), "accents": t("tx.accents"),
                   "lang": t("opt.type_lang"), "start": "▶ " + t("ts.start")}
         for n, row in enumerate(self.ROWS):
             y = 5 + n * 2
@@ -738,7 +720,7 @@ class TextSetupScreen(Screen):
             if row == "start":
                 continue
             val = NATIVE_NAMES.get(cfg["lang"], cfg["lang"]) if row == "lang" else \
-                (t("yes") if cfg[row] else t("no"))
+                t("fr.kind.text") if row == "kind" else (t("yes") if cfg[row] else t("no"))
             val = f"◀ {val} ▶" if sel else val
             put(win, y, x + bw - ui.width_of(val), val, A("money") if sel else A("dim"))
         stream = TR.TextStream(cfg["lang"], random.Random(self.seed), caps=cfg["caps"],
@@ -791,8 +773,7 @@ class TypingTestScreen(Screen):
                 self.finish(now)
                 return
             app.audio.play("back")
-            back = TextSetupScreen if self.cfg["kind"] == "text" else TestSetupScreen
-            app.goto(back(app))
+            app.goto(free_setup(app))
             return
         if k == "TAB":
             app.audio.play("select")
@@ -986,7 +967,7 @@ class TestResultScreen(Screen):
             app.goto(TypingTestScreen(app, self.cfg))
         elif k == "ESC":
             app.audio.play("back")
-            app.goto(TextSetupScreen(app) if self.cfg["kind"] == "text" else TestSetupScreen(app))
+            app.goto(free_setup(app))
 
     def draw(self, win, now):
         h, w = win.getmaxyx()
@@ -1071,17 +1052,21 @@ def braille_plot(values: list, width: int, height: int, top: float, low: float =
 
 # ========================================================= keyboard + sound
 class KeyboardSetupScreen(Screen):
+    """The full list of switches (real keyboard recordings), opened from 'My keyboard'.
+
+    ↑↓ plays each one as you move, Enter keeps it, Esc goes back to the one you had."""
     music = None
     key_sounds = True
-    ROWS = ("sound_mode", "sound_tone", "sound_stereo", "layout")
 
-    def __init__(self, app):
+    def __init__(self, app, back=None):
         super().__init__(app)
+        self.back = back
         self.packs = KS.catalogue(refresh=True)
         self.keys = keys_of(app)
         cur = self.keys.current
+        self.original = prefs(app).get("sound")
+        self.original_id = cur
         self.pi = next((n for n, i in enumerate(self.packs) if i.id == cur), 0)
-        self.focus = 0     # 0 recordings, then one per ROWS entry
         self.typed = ""
         self.flash: dict = {}
         self.lat = None
@@ -1101,60 +1086,38 @@ class KeyboardSetupScreen(Screen):
             else:
                 self.keys.press("f")
 
-    def _value(self, row: str) -> str:
-        p = prefs(self.app)
-        if row == "sound_mode":
-            return t("sd.mode." + (p.get("sound_mode") or "full"))
-        if row == "sound_tone":
-            return t("sd.tone." + (p.get("sound_tone") or "normal"))
-        if row == "sound_stereo":
-            return t("sd.on") if p.get("sound_stereo", True) else t("sd.off")
-        return layout_of(self.app).name
+    def leave(self, keep: bool) -> None:
+        app = self.app
+        if not keep:
+            prefs(app)["sound"] = self.original
+            keys_of(app)
+        app.save.write()
+        app.audio.play("confirm" if keep else "back")
+        if self.back is not None:
+            app.goto(self.back(app))
+        else:
+            from .workshop import WorkshopScreen
+            app.goto(WorkshopScreen(app, lambda a: MenuScreen(a, "kb"), tab="sound"))
 
     def key(self, k, now):
         app = self.app
         if k == "ESC":
-            app.save.write()
-            app.audio.play("back")
-            app.goto(PracticeHubScreen(app))
+            self.leave(False)
             return
-        if k in ("TAB", "BTAB"):
-            n = len(self.ROWS) + 1
-            self.focus = (self.focus + (1 if k == "TAB" else -1)) % n
-            app.audio.play("select")
+        if k == "ENTER":
+            self.leave(True)
             return
-        if self.focus and k in ("LEFT", "RIGHT", "UP", "DOWN"):
-            d = -1 if k in ("LEFT", "UP") else 1
-            p = prefs(app)
-            row = self.ROWS[self.focus - 1]
-            if row == "sound_mode":
-                p[row] = _cycle(KS.MODES, p.get(row) or "full", d)
-            elif row == "sound_tone":
-                p[row] = _cycle(KS.TONES, p.get(row) or "normal", d)
-            elif row == "sound_stereo":
-                p[row] = not p.get(row, True)
-            else:
-                p["layout"] = _cycle(TR.LAYOUT_IDS, layout_of(app).id, d)
-            keys_of(app)
-            if row == "layout":
-                app.audio.play("select")
-            else:
-                self.demo()
-            return
-        if k in ("UP", "DOWN") and self.packs:
-            self.pi = (self.pi + (-1 if k == "UP" else 1)) % len(self.packs)
+        if k in ("UP", "DOWN", "PGUP", "PGDN") and self.packs:
+            step = 8 if k in ("PGUP", "PGDN") else 1
+            self.pi = (self.pi + (-step if k in ("UP", "PGUP") else step)) % len(self.packs)
             self.apply()
             self.demo()
             return
-        if k in ("LEFT", "RIGHT"):
+        if k in ("LEFT", "RIGHT", "TAB", "BTAB"):
             return
         if k == "BACKSPACE":
             self.keys.press("BACKSPACE")
             self.typed = self.typed[:-1]
-            return
-        if k == "ENTER":
-            self.keys.press("ENTER")
-            self.typed = ""
             return
         if len(k) == 1:
             self.keys.press(k)
@@ -1178,15 +1141,10 @@ class KeyboardSetupScreen(Screen):
 
     def draw(self, win, now):
         h, w = win.getmaxyx()
-        center(win, 1, t("sd.title"), A("title"))
-        for n, row in enumerate(self.ROWS):
-            sel = self.focus == n + 1
-            label = t("sd." + row.replace("sound_", "")) if row != "layout" else t("sd.layout")
-            val = self._value(row)
-            center(win, 3 + n, f"{label}:  " + (f"◀ {val} ▶" if sel else val), A("sel") if sel else A("text"))
+        center(win, 1, t("sw.title"), A("title"))
         colw = min(60, w - 6)
         x = (w - colw) // 2
-        top_y = 4 + len(self.ROWS)
+        top_y = 3
         list_h = max(4, min(14, h - 20))
         rows = self._rows()
         at = next((r for r, (n, _i) in enumerate(rows) if n == self.pi), 0)
@@ -1197,12 +1155,15 @@ class KeyboardSetupScreen(Screen):
                 break
             n, i = rows[r]
             if n is None:
-                put(win, top_y + row, x, ui.clip(f"── {i} ", colw).ljust(colw, "─"),
-                    A("accent") if self.focus == 0 else A("dim"))
+                put(win, top_y + row, x, ui.clip(f"── {i} ", colw).ljust(colw, "─"), A("accent"))
                 continue
             label = ("▶ " if n == self.pi else "  ") + pack_label(i)
-            attr = A("sel") if n == self.pi and self.focus == 0 else A("money") if n == self.pi else A("text")
+            mine = i.id == self.original_id
+            attr = A("sel") if n == self.pi else A("money") if mine else A("text")
             put(win, top_y + row, x, ui.clip(label, colw).ljust(colw), attr)
+            if mine:
+                tag = f"✓ {t('sw.current')}"
+                put(win, top_y + row, x + colw - ui.width_of(tag) - 1, tag, attr)
         y = top_y + list_h + 1
         dw = min(90, w - 4)
         lines = []
@@ -1238,4 +1199,4 @@ class KeyboardSetupScreen(Screen):
         put(win, y + 1, (w - box_w) // 2, ("› " + shown).ljust(box_w), A("key"))
         if draw_school_kb(self.app, win, y + 3, h - 2, (), self.flash, now, fingers=False) is None and h >= y + 9:
             draw_layout(win, y + 3, (w - KB_W) // 2, layout_of(self.app), (), self.flash, now, fingers=False)
-        center(win, h - 1, ui.clip(t("sd.hint"), w - 2), A("dim"))
+        center(win, h - 1, ui.clip(t("sw.hint"), w - 2), A("dim"))

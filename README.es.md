@@ -14,7 +14,7 @@
 
 <img src="docs/demo.gif" alt="Partida de Keycap Gambit: escribiendo una mano y puntuándola" width="760">
 
-[Jugar ahora](#-jugar-en-30-segundos) · [Cómo se juega](#-cómo-se-juega) · [Escuela de mecanografía](#-escuela-de-mecanografía) · [Taller de teclados](#-taller-de-teclados) · [Contenido](#-contenido) · [English](README.md)
+[Jugar ahora](#-jugar-en-30-segundos) · [Cómo se juega](#-cómo-se-juega) · [Aprender a escribir](#-aprender-a-escribir) · [Mi teclado](#%EF%B8%8F-mi-teclado) · [Contenido](#-contenido) · [English](README.md)
 
 </div>
 
@@ -36,7 +36,7 @@ teclado mecánico que elijas.
 - 🧰 **16 accesorios de escritorio**: tazas de café, lámparas RGB, un gato que se sube al teclado...
 - 🎓 **Escuela de mecanografía**: curso de 22 lecciones con guía de dedos, test de velocidad por tiempo o por palabras y textos sin parar.
 - ⌨️ **49 grabaciones reales de teclados** para practicar (Cherry MX, Gateron, Holy Panda, NovelKeys Cream, Kailh Box, HHKB Topre, IBM Model M y F, Alps, máquina de escribir...), con **bajada y subida de verdad** en kitty, y puedes añadir cualquier pack de Mechvibes.
-- 🛠️ **Taller de teclados**: monta el tuyo (60 %, 65 %, 75 %, TKL o 100 %, 12 combinaciones de colores y un dibujito encima) o elige uno famoso (HP Victus 16, Keychron K3, Aula F75, HHKB, Model M, ThinkPad...), con las teclas en tu idioma. Sale también en la partida.
+- 🛠️ **Mi teclado**: monta el tuyo (60 %, 65 %, 75 %, TKL o 100 %, 12 combinaciones de colores y un dibujito encima) o elige uno famoso (HP Victus 16, Keychron K3, Aula F75, HHKB, Model M, ThinkPad...), con las teclas en tu idioma. Sale también en la partida.
 - 🎵 **Música sintetizada en tiempo real** y sonido con latencia mínima.
 - 🌍 **Interfaz en 5 idiomas** (gallego incluido) y **7 idiomas para escribir**.
 - 💾 **Guardado automático**: cierra cuando quieras y sigue luego con *Continuar partida*.
@@ -69,6 +69,20 @@ keycap-gambit
 > Necesitas Python 3.9+ y una terminal de al menos **80×24** (mejor 100×30).
 > En Windows, la única dependencia (`windows-curses`) se instala sola. Para actualizar: `pipx upgrade keycap-gambit`.
 
+### Un menú, cuatro cosas que hacer
+
+<img src="docs/menu.png" alt="Menú principal: Jugar, Aprender a escribir, Escribir sin parar, Mi teclado" width="760">
+
+| | |
+|---|---|
+| ♠ **Jugar** | El roguelike. Si tienes una partida guardada, **Continuar partida** aparece arriba del todo. |
+| ✎ **Aprender a escribir** | El curso de mecanografía, justo por donde ibas (*siguiente: lección 5*). |
+| ≋ **Escribir sin parar** | Textos sin fin o tests de velocidad como en monkeytype, en una sola pantalla. |
+| ⌨ **Mi teclado** | El único sitio para cómo se ve y cómo suena tu teclado. |
+
+Cada opción muestra tu progreso al lado (mejor ante, siguiente lección, récord de ppm, tu teclado) y
+`Esc` siempre te devuelve a donde estabas.
+
 ## 🃏 Cómo se juega
 
 1. **Elige un teclado.** Es tu baraja: define tu sonido y una ventaja inicial.
@@ -100,10 +114,12 @@ keycap-gambit
 
 <img src="docs/score.svg" alt="Desglose de la puntuación de una mano" width="760">
 
-## 🎓 Escuela de mecanografía
+## 🎓 Aprender a escribir
 
-En el menú, **Aprender y practicar** (o directamente `keycap-gambit --practice`) abre la escuela. Aquí no
-hay ciegas ni puntos: solo tú, el teclado y tus ppm.
+Aquí no hay ciegas ni puntos: solo tú, el teclado y tus ppm. **Aprender a escribir** (o
+`keycap-gambit --practice`) abre el curso; **Escribir sin parar** tiene los tests de velocidad y los
+textos sin fin, en una sola pantalla: eliges el **modo** en la primera fila (*textos sin fin*, *test por
+tiempo* o *test por palabras*) y debajo cambian las opciones.
 
 <img src="docs/lesson-demo.gif" alt="Lección del curso con el teclado coloreado por dedos" width="760">
 
@@ -140,8 +156,10 @@ mayúsculas y tildes**, o si prefieres **solo letras**. Pulsa `Esc` cuando quier
 
 ### Sonido del teclado
 
-En la escuela, cada tecla suena con una **grabación real** de un teclado: 49 en total, ordenadas por
-tipo de switch, todas con licencias que permiten compartirlas:
+En la escuela (y en la partida, si quieres), cada tecla suena con una **grabación real** de un teclado:
+49 en total, ordenadas por tipo de switch, todas con licencias que permiten compartirlas. Elige la tuya
+en **Mi teclado → Sonido → Switches**: con `←` `→` las vas pasando y con `Enter` abres la lista completa,
+donde cada una suena al moverte y puedes escribir para probarla:
 
 | Tipo | Grabaciones |
 |---|---|
@@ -152,7 +170,7 @@ tipo de switch, todas con licencias que permiten compartirlas:
 | Clásicos | IBM Model M y Model F (muelle de pandeo), Alps (SKCM Blue, Apple Standard Keyboard, Omnikey), Technics, máquina de escribir eléctrica |
 | Otros | MacBook Pro 2013 (tijera), teclado de oficina (membrana) |
 
-<img src="docs/keyboards.svg" alt="Elegir el sonido del teclado" width="760">
+<img src="docs/switches.png" alt="La lista completa de switches, con el actual marcado" width="760">
 
 Cómo suena, tomando lo mejor de [Mechvibes](https://mechvibes.com), Klack,
 [Mechanify](https://github.com/abraraltaf92/mechanify) y [kbs.im](https://kbs.im):
@@ -186,11 +204,19 @@ Las grabaciones vienen de Mechvibes (CC BY 4.0), kbs.im (MIT), el Keyboard Sound
 (MIT) y grabaciones CC0 de Freesound. Créditos y licencias en
 [`keycap_gambit/sounds/CREDITS.md`](keycap_gambit/sounds/CREDITS.md).
 
-## 🛠️ Taller de teclados
+## 🛠️ Mi teclado
 
-<img src="docs/workshop-demo.gif" alt="Taller de teclados" width="760">
+<img src="docs/workshop-demo.gif" alt="Mi teclado: modelos famosos, colores, dibujos y la lista de switches" width="760">
 
-En el menú (o en la escuela) entra en **Taller de teclados** y elige con qué teclado juegas:
+**Mi teclado** es el único sitio para cómo se ve y cómo suena tu teclado, en tres pestañas (`Tab` pasa
+de una a otra, y todo lo que escribes suena y se ilumina en el teclado):
+
+- **Aspecto**: modelo, tamaño, colores, dibujo e idioma de las teclas.
+- **Sonido**: los switches (`Enter` abre la lista completa), cuándo suenan (al bajar, al subir o ambos), tono y estéreo.
+- **En la partida**: si la partida usa tu teclado o el clásico, y si al escribir suenan los switches del
+  juego o tu grabación.
+
+Lo que puedes montar:
 
 - **Personalizado**: tú eliges el **tamaño** (60 %, 65 %, 75 %, TKL u 100 % con teclado numérico),
   los **colores** (Gambito, Panda, Sakura, Océano, Retro, Matcha, Synthwave, Café, Medianoche,
@@ -206,10 +232,10 @@ En el menú (o en la escuela) entra en **Taller de teclados** y elige con qué t
 
 Tu teclado aparece **en la partida** (con los switches que vas instalando pintados en sus teclas), en
 la tienda, en la pausa y en la escuela, donde las lecciones colorean cada tecla según el dedo que la
-pulsa. Si prefieres el teclado clásico del juego, cámbialo en el taller o en *Opciones*.
+pulsa. Si prefieres el teclado clásico del juego, cámbialo en **Mi teclado → En la partida**.
 
 También puedes elegir **cómo suena al escribir en la partida**: los switches del juego (cada switch
-con su sonido, como siempre) o la grabación de teclado real que elegiste en la escuela.
+con su sonido, como siempre) o la grabación de teclado real que elegiste en **Mi teclado**.
 
 En kitty los colores son exactos y las teclas se iluminan mientras las mantienes pulsadas (también
 `Shift`, `Ctrl` y compañía); en otros terminales se usa el color más parecido de los 256.
@@ -317,7 +343,7 @@ en silencio. Puedes ajustar o quitar la música y los efectos en **Opciones**.
 
 En la escuela: `Tab` reinicia el test (o muestra/oculta el teclado en las lecciones) y `Esc` sale.
 
-Opciones de línea de comandos: `--practice` (abre la escuela de mecanografía), `--no-kitty` (no usar
+Opciones de línea de comandos: `--practice` (abre el curso de mecanografía), `--no-kitty` (no usar
 el protocolo de teclado de kitty), `--mute`,
 `--lang es|en|pt|fr|gl`, `--seed N` (para repetir una partida) y `--unlock-all`.
 

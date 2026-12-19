@@ -19,7 +19,7 @@
 pipx install git+https://github.com/JoelDin/keycap-gambit && keycap-gambit
 ```
 
-[Play now](#-play-in-30-seconds) · [How to play](#-how-to-play) · [Typing school](#-typing-school) · [Keyboard workshop](#%EF%B8%8F-keyboard-workshop) · [Content](#-content) · [Leer en español](README.es.md)
+[Play now](#-play-in-30-seconds) · [How to play](#-how-to-play) · [Learn to type](#-learn-to-type) · [My keyboard](#%EF%B8%8F-my-keyboard) · [Content](#-content) · [Leer en español](README.es.md)
 
 </div>
 
@@ -39,7 +39,7 @@ build the mechanical keyboard of your dreams, which then **sounds like real swit
 
 <table>
 <tr>
-<td width="50%"><img src="docs/workshop-demo.gif" alt="The keyboard workshop: famous keyboards, colourways and pixel-art friends"><br><sub><b>Keyboard workshop</b>: famous boards, 12 colourways, pixel-art friends.</sub></td>
+<td width="50%"><img src="docs/workshop-demo.gif" alt="The keyboard workshop: famous keyboards, colourways and pixel-art friends"><br><sub><b>My keyboard</b>: famous boards, 12 colourways, pixel-art friends, 49 switches.</sub></td>
 <td width="50%"><img src="docs/lesson-demo.gif" alt="A touch-typing lesson with the keyboard coloured by finger"><br><sub><b>Typing school</b>: every key coloured by the finger that presses it.</sub></td>
 </tr>
 <tr>
@@ -55,7 +55,7 @@ build the mechanical keyboard of your dreams, which then **sounds like real swit
 - ☠️ **15 boss blinds**: type in a foreign language, mandatory accents, mirrored words, fog, one mistake and you're out...
 - 🧰 **16 desk gadgets**: coffee mugs, RGB lamps, a cat that walks across your keyboard...
 - 🎓 **Typing school**: a 22-lesson touch-typing course with finger guides, timed or word-count speed tests and endless texts.
-- 🛠️ **Keyboard workshop**: build your own board (60 %, 65 %, 75 %, TKL or full size, 12 colourways and a little pixel-art friend on top) or pick a famous one (HP Victus 16, Keychron K3, Aula F75, HHKB, IBM Model M, ThinkPad...), with the legends in your language. It shows up in your runs too.
+- 🛠️ **My keyboard**: build your own board (60 %, 65 %, 75 %, TKL or full size, 12 colourways and a little pixel-art friend on top) or pick a famous one (HP Victus 16, Keychron K3, Aula F75, HHKB, IBM Model M, ThinkPad...), with the legends in your language. It shows up in your runs too.
 - 🔊 **49 real keyboard recordings** (Cherry MX, Gateron, Holy Panda, NovelKeys Cream, Kailh Box, HHKB Topre, IBM Model M and F, Alps, a typewriter...), with **real key-down and key-up** sounds in kitty, and support for any Mechvibes sound pack.
 - 🎵 **Music synthesised in real time** and near-zero audio latency.
 - 🌍 **Interface in 5 languages** and **typing in 7**.
@@ -102,7 +102,19 @@ python3 -m keycap_gambit        # Windows: pip install windows-curses, then py -
 > You need Python 3.9+ and a terminal of at least **80×24** (100×30 or bigger looks best).
 > The game starts in your system's language; change it with `--lang en|es|pt|fr|gl` or in **Options**.
 
-<img src="docs/menu.svg" alt="Main menu" width="760">
+### One menu, four things to do
+
+<img src="docs/menu.png" alt="Main menu: Play, Learn to type, Type freely, My keyboard" width="760">
+
+| | |
+|---|---|
+| ♠ **Play** | The roguelike. If you have a run saved, **Continue run** waits at the top. |
+| ✎ **Learn to type** | The touch-typing course, right where you left it (*next: lesson 5*). |
+| ≋ **Type freely** | Endless texts or monkeytype-style speed tests, on one screen. |
+| ⌨ **My keyboard** | The one place for how your keyboard looks and sounds. |
+
+Every item shows your progress next to it (best ante, next lesson, best wpm, your keyboard), and
+`Esc` always takes you back to where you came from.
 
 ## 🃏 How to play
 
@@ -139,10 +151,10 @@ python3 -m keycap_gambit        # Windows: pip install windows-curses, then py -
 
 <img src="docs/score.svg" alt="Score breakdown of a hand" width="760">
 
-## 🎓 Typing school
+## 🎓 Learn to type
 
-**Learn & practise** in the menu (or `keycap-gambit --practice`) opens the school. No blinds, no
-points: just you, the keyboard and your wpm.
+No blinds, no points: just you, the keyboard and your wpm. **Learn to type** (or
+`keycap-gambit --practice`) opens the course; **Type freely** has the speed tests and endless texts.
 
 <img src="docs/lesson-demo.gif" alt="A lesson, with the keyboard coloured by finger" width="760">
 
@@ -163,18 +175,21 @@ earn 1 to 3 stars for accuracy and speed. Once it feels natural, hide the keyboa
 The finger guide follows your **layout**: Spanish, English (US), Portuguese (PT and BR), French (AZERTY),
 German (QWERTZ) and Italian.
 
-### Speed test
+### Type freely: speed tests and endless texts
 
-Just like monkeytype: **timed** (15, 30, 60 or 120 s) or **by word count** (10, 25, 50 or 100), with or
+One screen for both: pick the **mode** on its first row (*endless texts*, *timed test* or *word count
+test*) and the options below change to match. Press `Enter` and type.
+
+<img src="docs/free.png" alt="Type freely: choosing between endless texts and speed tests" width="760">
+
+**Speed tests** are just like monkeytype: **timed** (15, 30, 60 or 120 s) or **by word count** (10, 25, 50 or 100), with or
 without punctuation and capitals. At the end you get your **wpm, accuracy, raw wpm, consistency** and
 correct / incorrect / extra / missed characters, with a second-by-second chart. It keeps your
 **personal bests** for every mode and your recent results.
 
 <img src="docs/results.svg" alt="Speed test results" width="760">
 
-### Endless texts
-
-Meaningful texts (not random words) that never end. You choose whether they have **punctuation,
+**Endless texts** are meaningful texts (not random words) that never end. You choose whether they have **punctuation,
 capitals and accents**, or **just letters**. Press `Esc` whenever you want to stop and see your results.
 
 <img src="docs/typing.svg" alt="Typing in endless mode" width="760">
@@ -182,7 +197,9 @@ capitals and accents**, or **just letters**. Press `Esc` whenever you want to st
 ### Keyboard sound
 
 In the school (and in your runs, if you like), every key plays a **real recording** of a keyboard: 49
-of them, sorted by switch type, all under licences that allow sharing them.
+of them, sorted by switch type, all under licences that allow sharing them. Pick yours in
+**My keyboard → Sound → Switches**: `←` `→` flick through them, `Enter` opens the full list, where each one
+plays as you move and you can type to try it.
 
 | Type | Recordings |
 |---|---|
@@ -193,7 +210,7 @@ of them, sorted by switch type, all under licences that allow sharing them.
 | Vintage | IBM Model M and Model F (buckling spring), Alps (SKCM Blue, Apple Standard Keyboard, Omnikey), Technics, an electric typewriter |
 | Other | MacBook Pro 2013 (scissor), an office keyboard (membrane) |
 
-<img src="docs/keyboards.svg" alt="Choosing the keyboard sound" width="760">
+<img src="docs/switches.png" alt="The full list of switches, with the current one marked" width="760">
 
 How it sounds, taking the best ideas from [Mechvibes](https://mechvibes.com), Klack,
 [Mechanify](https://github.com/abraraltaf92/mechanify) and [kbs.im](https://kbs.im):
@@ -220,11 +237,19 @@ How it sounds, taking the best ideas from [Mechvibes](https://mechvibes.com), Kl
 *Your packs*. Packs installed in Mechvibes itself are found too. Reading `.ogg` or `.mp3` packs needs
 `ffmpeg`; they're converted once and cached.
 
-## 🛠️ Keyboard workshop
+## 🛠️ My keyboard
 
-<img src="docs/workshop-demo.gif" alt="The keyboard workshop cycling through famous keyboards, colourways and drawings" width="760">
+<img src="docs/workshop-demo.gif" alt="My keyboard: famous keyboards, colourways, drawings and the switch list" width="760">
 
-Open **Keyboard workshop** from the menu (or from the school) and choose the keyboard you play on:
+**My keyboard** is the one place for how your keyboard looks and sounds, in three tabs (`Tab` moves
+between them, and whatever you type sounds and lights up on the board):
+
+- **Look**: model, size, colours, drawing and key legends.
+- **Sound**: the switches (`Enter` opens the full list), when they sound (key down, up or both), tone and stereo.
+- **In a run**: whether runs use your keyboard or the classic one, and whether typing in a run sounds
+  like the game's switches or like your recording.
+
+What you can build:
 
 - **Custom**: pick the **size** (60 %, 65 %, 75 %, TKL or 100 % with numpad), the **colourway**
   (Gambit, Panda, Sakura, Ocean, Retro, Matcha, Synthwave, Coffee, Midnight, Rainbow, Mint and Carbon)
@@ -245,7 +270,7 @@ Open **Keyboard workshop** from the menu (or from the school) and choose the key
 
 Your keyboard appears **in your runs** (with the switches you install painted on their keys), in the
 shop, in the pause menu and in the school, where lessons colour every key by the finger that presses it.
-Prefer the game's classic keyboard? Switch it in the workshop or in **Options**. You can also choose
+Prefer the game's classic keyboard? Switch it in **My keyboard → In a run**, where you can also choose
 **how typing sounds in a run**: the game's switches (each one with its own sound, as always) or your
 real keyboard recording.
 
@@ -359,7 +384,7 @@ works, silently. Adjust or mute music and effects in **Options**.
 
 In the school: `Tab` restarts the test (or shows / hides the keyboard in lessons) and `Esc` leaves.
 
-Command line: `--practice` (straight to the school), `--lang en|es|pt|fr|gl`, `--mute`, `--seed N`
+Command line: `--practice` (straight to the typing course), `--lang en|es|pt|fr|gl`, `--mute`, `--seed N`
 (replay a run), `--unlock-all` and `--no-kitty` (don't use the kitty keyboard protocol).
 
 ### Best terminals

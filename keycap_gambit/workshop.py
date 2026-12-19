@@ -78,13 +78,28 @@ def model_name(mid: str) -> str:
 SIZE_NAMES = {"60": "60 %", "65": "65 %", "75": "75 %", "tkl": "TKL · 80 %", "100": "100 %"}
 
 
+def keyboard_summary(app) -> str:
+    """'Sakura 65 % · Holy Panda': what the player's keyboard is, in a few words."""
+    p = prefs(app)
+    mid = p.get("kb_model") or "custom"
+    if mid == "custom":
+        look = f"{t('wst.' + (p.get('kb_theme') or 'gambit')).split(' (')[0]} {SIZE_NAMES[p.get('kb_size') or '75']}"
+    else:
+        look = KD.FAMOUS_BY_ID[mid].name
+    i = KS.info(p.get("sound"))
+    return f"{look} · {pack_label(i)}" if i else look
+
+
 class WorkshopScreen(Screen):
+    """'My keyboard': the one place for how your keyboard looks and sounds, in three tabs."""
     music = "menu"
     key_sounds = True
+    TABS = ("look", "sound", "run")
 
-    def __init__(self, app, back):
+    def __init__(self, app, back, tab: str = "look"):
         super().__init__(app)
         self.back = back
+        self.tab = self.TABS.index(tab) if tab in self.TABS else 0
         self.focus = 0
         self.flash: dict = {}
         self.held: dict = {}       # real key down (kitty) -> when
@@ -94,10 +109,15 @@ class WorkshopScreen(Screen):
 
     def rows(self) -> list:
         p = prefs(self.app)
-        out = ["kb_model"]
-        if (p.get("kb_model") or "custom") == "custom":
-            out += ["kb_size", "kb_theme", "kb_art"]
-        return out + ["sound", "layout", "kb_game", "game_sound"]
+        tab = self.TABS[self.tab]
+        if tab == "look":
+            out = ["kb_model"]
+            if (p.get("kb_model") or "custom") == "custom":
+                out += ["kb_size", "kb_theme", "kb_art"]
+            return out + ["layout"]
+        if tab == "sound":
+            return ["sound", "sound_mode", "sound_tone", "sound_stereo"]
+        return ["kb_game", "game_sound"]
 
     def value(self, row: str) -> str:
         p = prefs(self.app)
@@ -114,6 +134,12 @@ class WorkshopScreen(Screen):
         if row == "sound":
             i = KS.info(p.get("sound"))
             return f"{pack_label(i)} · {t('sdk.' + (i.kind or 'other'))}" if i else "—"
+        if row == "sound_mode":
+            return t("sd.mode." + (p.get("sound_mode") or "full"))
+        if row == "sound_tone":
+            return t("sd.tone." + (p.get("sound_tone") or "normal"))
+        if row == "sound_stereo":
+            return t("sd.on") if p.get("sound_stereo", True) else t("sd.off")
         if row == "kb_game":
             return t("ws.yes_design") if p.get("kb_game", True) else t("ws.no_design")
         if row == "game_sound":
@@ -153,6 +179,18 @@ class WorkshopScreen(Screen):
                 p["sound"] = _cycle(ids, cur.id if cur else ids[0], d)
                 keys_of(self.app)
                 self.demo()
+        elif row == "sound_mode":
+            p[row] = _cycle(list(KS.MODES), p.get(row) or "full", d)
+            keys_of(self.app)
+            self.demo()
+        elif row == "sound_tone":
+            p[row] = _cycle(list(KS.TONES), p.get(row) or "normal", d)
+            keys_of(self.app)
+            self.demo()
+        elif row == "sound_stereo":
+            p[row] = not p.get(row, True)
+            keys_of(self.app)
+            self.demo()
         elif row == "kb_game":
             p[row] = not p.get(row, True)
         elif row == "game_sound":
@@ -180,16 +218,28 @@ class WorkshopScreen(Screen):
             app.audio.play("back")
             app.goto(self.back(app))
             return
-        if k in ("UP", "DOWN", "TAB", "BTAB"):
-            d = -1 if k in ("UP", "BTAB") else 1
+        if k in ("TAB", "BTAB"):
+            self.tab = (self.tab + (1 if k == "TAB" else -1)) % len(self.TABS)
+            self.focus = 0
+            app.audio.play("select")
+            return
+        if k in ("UP", "DOWN"):
+            d = -1 if k == "UP" else 1
             self.focus = (self.focus + d) % len(rows)
             app.audio.play("select")
+            return
+        if k == "ENTER" and rows[self.focus] == "sound":
+            from .practice import KeyboardSetupScreen
+            app.save.write()
+            app.audio.play("confirm")
+            back = self.back
+            app.goto(KeyboardSetupScreen(app, lambda a: WorkshopScreen(a, back, tab="sound")))
             return
         if k in ("LEFT", "RIGHT"):
             self.change(rows[self.focus], -1 if k == "LEFT" else 1)
             app.audio.play("select")
             return
-        if k == "ENTER" and rows[self.focus] in ("kb_game", "game_sound"):
+        if k == "ENTER" and rows[self.focus] in ("kb_game", "game_sound", "sound_stereo"):
             self.change(rows[self.focus], 1)
             app.audio.play("select")
             return
@@ -210,6 +260,13 @@ class WorkshopScreen(Screen):
             self.held.pop(ev.code, None)
 
     # ----------------------------------------------------------------- draw
+    def label(self, row: str) -> str:
+        if row == "sound_mode":
+            return t("ws.sound_mode")
+        if row.startswith("sound_"):
+            return t("sd." + row[6:])
+        return t("ws." + row)
+
     def draw(self, win, now):
         h, w = win.getmaxyx()
         center(win, 1, t("ws.title"), A("title"))
@@ -217,15 +274,35 @@ class WorkshopScreen(Screen):
         self.focus = min(self.focus, len(rows) - 1)
         lw = min(78, w - 4)
         x = (w - lw) // 2
+        # tab bar
+        cells = [f"  {t('ws.tab.' + tb)}  " for tb in self.TABS]
+        total = sum(ui.width_of(c) for c in cells) + 2 * (len(cells) - 1)
+        cx = (w - total) // 2
+        for n, c in enumerate(cells):
+            put(win, 3, cx, c, A("sel") if n == self.tab else A("dim"))
+            cx += ui.width_of(c) + 2
+        put(win, 4, x, "─" * lw, A("faint"))
         for n, row in enumerate(rows):
             sel = n == self.focus
-            yy = 3 + n
-            label = t("ws." + row)
+            yy = 5 + n
+            label = self.label(row)
             val = self.value(row)
             put(win, yy, x, ("▶ " if sel else "  ") + label, A("sel") if sel else A("text"))
             val = f"◀ {val} ▶" if sel else val
-            put(win, yy, x + lw - ui.width_of(val), ui.clip(val, lw - 24), A("money") if sel else A("dim"))
-        top = 4 + len(rows)
+            vw = max(10, lw - ui.width_of(label) - 6)
+            val = ui.clip(val, vw)
+            put(win, yy, x + lw - ui.width_of(val), val, A("money") if sel else A("dim"))
+        # one line of help for the tab / row in focus
+        tab = self.TABS[self.tab]
+        if tab == "sound" and rows[self.focus] == "sound":
+            note, attr = t("ws.open_list", n=len(KS.catalogue())), A("accent")
+        elif tab == "run":
+            note, attr = t("ws.run_d"), A("dim")
+        else:
+            note, attr = "", A("dim")
+        if note:
+            center(win, 6 + len(rows), ui.clip(note, w - 4), attr)
+        top = 12
         d = design_of(self.app)
         colors = {c: KD.FLASH for c, until in self.flash.items() if until > now}
         for c, since in list(self.held.items()):

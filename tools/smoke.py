@@ -110,7 +110,11 @@ def workshop() -> None:
                XDG_CACHE_HOME=os.path.join(tmp, "cache"), LANG="en_US.UTF-8", LC_ALL="en_US.UTF-8")
     with open(env["KG_SAVE"], "w", encoding="utf-8") as f:
         f.write('{"ui_lang": "en"}')
-    for screen, keys in (("workshop", ["\x1b[C"] * 3 + ["\x1b[B", "\x1b[C", "\x1b[B", "\x1b[C", "h", "i"]),
+    for screen, keys in (("workshop", ["\x1b[C"] * 3 + ["\x1b[B", "\x1b[C", "\x1b[B", "\x1b[C", "h", "i",
+                                       "\t", "\x1b[B", "\x1b[C", "\x1b[A", "\r", "\x1b[B", "a", "\r",
+                                       "\t", "\x1b[C", "\t"]),
+                         ("text", ["\x1b[A"] * 6 + ["\x1b[C", "\x1b[C", "\x1b[C", "\r", "h", "e", "\x1b",
+                                                    "\x1b"]),
                          ("course", ["\r", "\r", "f", "j", "\t"]),
                          ("sound", ["\x1b[B", "a", "\t", "\x1b[C"])):
         pid, fd = pty.fork()

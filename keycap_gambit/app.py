@@ -111,12 +111,12 @@ class App:
         self.screen: Screen = LangPickScreen(self) if not self.save["ui_lang"] else BootScreen(self)
         if getattr(args, "debug_screen", None) and self.save["ui_lang"]:
             from . import practice as P
-            screens = {"practice": P.PracticeHubScreen, "course": P.CourseScreen,
+            screens = {"practice": P.CourseScreen, "course": P.CourseScreen,
                        "test": P.TestSetupScreen, "text": P.TextSetupScreen,
                        "sound": P.KeyboardSetupScreen}
             if args.debug_screen == "workshop":
                 from .workshop import WorkshopScreen
-                self.screen = WorkshopScreen(self, MenuScreen)
+                self.screen = WorkshopScreen(self, lambda a: MenuScreen(a, "kb"))
             else:
                 self.screen = screens[args.debug_screen](self)
         self.screen.enter()
@@ -395,60 +395,166 @@ class BootScreen(LoadingScreen):
 
 # ====================================================================== menu
 class MenuScreen(Screen):
+    """Home: the four things you can do (play, learn, type freely, your keyboard) and a bottom row."""
     music = "menu"
+    MAIN = ("play", "learn", "free", "kb")
+    MORE = ("howto", "stats", "options", "quit")
+    ICONS = {"continue": "↻", "play": "♠", "learn": "✎", "free": "≋", "kb": "⌨"}
 
-    def __init__(self, app):
+    def __init__(self, app, select: str | None = None):
         super().__init__(app)
         self.saved = app.save.saved_run()
-        items = ["new", "practice", "workshop", "howto", "stats", "options", "quit"]
-        self.menu = Menu((["continue"] if self.saved else []) + items)
+        self.main = (["continue"] if self.saved else []) + list(self.MAIN)
+        self.items = self.main + list(self.MORE)
+        self.i = self.items.index(select) if select in self.items else 0
         self.rain = [(random.randint(0, 200), random.random() * 30, random.choice(SUITS + "QWERTYASDF"))
                      for _ in range(28)]
 
+    # ------------------------------------------------------------ input
     def key(self, k, now):
-        if k == "ESC":
-            return
-        choice = self.menu.key(k, self.app.audio)
-        if choice == "continue":
-            self.app.resume_run()
-        elif choice == "new":
-            self.app.goto(KeyboardSelectScreen(self.app))
-        elif choice == "practice":
-            from .practice import PracticeHubScreen
-            self.app.goto(PracticeHubScreen(self.app))
-        elif choice == "workshop":
-            from .workshop import WorkshopScreen
-            self.app.goto(WorkshopScreen(self.app, MenuScreen))
-        elif choice == "howto":
-            self.app.goto(HowToScreen(self.app))
-        elif choice == "stats":
-            self.app.goto(StatsScreen(self.app))
-        elif choice == "options":
-            self.app.push(OptionsOverlay(self.app))
-        elif choice == "quit":
-            self.app.running = False
+        audio = self.app.audio
+        n_main = len(self.main)
+        in_more = self.i >= n_main
+        if k in ("UP", "k"):
+            self.i = n_main - 1 if in_more else (self.i - 1) % n_main
+            audio.play("select")
+        elif k in ("DOWN", "j"):
+            if in_more:
+                self.i = 0
+            elif self.i == n_main - 1:
+                self.i = n_main + getattr(self, "more_i", 0)
+            else:
+                self.i += 1
+            audio.play("select")
+        elif k in ("LEFT", "RIGHT"):
+            d = -1 if k == "LEFT" else 1
+            if not in_more:
+                self.i = n_main + getattr(self, "more_i", 0)
+            else:
+                self.i = n_main + (self.i - n_main + d) % len(self.MORE)
+            self.more_i = self.i - n_main
+            audio.play("select")
+        elif k in ("ENTER", " "):
+            audio.play("confirm")
+            self.open(self.items[self.i])
 
+    def open(self, choice: str) -> None:
+        app = self.app
+        if choice == "continue":
+            app.resume_run()
+        elif choice == "play":
+            app.goto(KeyboardSelectScreen(app))
+        elif choice == "learn":
+            from .practice import CourseScreen
+            app.goto(CourseScreen(app))
+        elif choice == "free":
+            from .practice import free_setup
+            app.goto(free_setup(app))
+        elif choice == "kb":
+            from .workshop import WorkshopScreen
+            app.goto(WorkshopScreen(app, lambda a: MenuScreen(a, "kb")))
+        elif choice == "howto":
+            app.goto(HowToScreen(app))
+        elif choice == "stats":
+            app.goto(StatsScreen(app))
+        elif choice == "options":
+            app.push(OptionsOverlay(app))
+        elif choice == "quit":
+            app.running = False
+
+    # ------------------------------------------------------------- text
+    def label(self, item: str) -> str:
+        if item == "continue":
+            return t("menu.continue")
+        if item in ("howto", "stats", "options", "quit"):
+            return t("menu." + item)
+        return t("home." + item)
+
+    def status(self, item: str) -> str:
+        """A short line of progress next to each main item."""
+        save = self.app.save
+        if item == "continue":
+            r = self.saved["run"]
+            return f"Ante {r.get('ante', 1)} · {t('kb.' + r.get('keyboard', 'office'))} · ${r.get('money', 0)}"
+        if item == "play":
+            best = save["stats"].get("best_ante", 0)
+            return t("home.best_ante", ante=best) if best else t("home.new_game")
+        if item == "learn":
+            from . import trainer as TR
+            from .practice import lesson_unlocked
+            recs = save["lessons"]
+            for n, les in enumerate(TR.LESSONS):
+                if not recs.get(les.id, {}).get("stars") and lesson_unlocked(self.app, n):
+                    return t("home.next", n=n + 1)
+            stars = sum(r.get("stars", 0) for r in recs.values())
+            return t("home.course_done", stars=stars)
+        if item == "free":
+            best = max((pb.get("wpm", 0) for pb in save["pbs"].values()), default=0)
+            return t("home.best_wpm", wpm=round(best)) if best else t("home.free_new")
+        if item == "kb":
+            from .workshop import keyboard_summary
+            return keyboard_summary(self.app)
+        return ""
+
+    def is_new_player(self) -> bool:
+        save = self.app.save
+        return not (save["stats"].get("runs") or save["lessons"] or save["pbs"] or self.saved)
+
+    # ------------------------------------------------------------- draw
     def draw(self, win, now):
         h, w = win.getmaxyx()
         for x0, y0, ch in self.rain:
             y = int((y0 + now * 3) % (h + 4)) - 2
             put(win, y, x0 % w, ch, A("faint"))
-        ui.draw_logo(win, 3, now * 2)
-        center(win, 6, t("tagline"), A("dim"))
-        center(win, 7, "♠ ♥ ♦ ♣", A("title"))
-        labels = {"new": t("menu.new"), "howto": t("menu.howto"), "stats": t("menu.stats"),
-                  "options": t("menu.options"), "quit": t("menu.quit"), "continue": t("menu.continue"),
-                  "practice": t("menu.practice"), "workshop": t("menu.workshop")}
-        top = 12 if self.saved else 11
-        if top + len(self.menu.items) * 2 > h - 3:
-            top = 11 if self.saved else 10
-        gap = 2 if top + len(self.menu.items) * 2 <= h - 3 else 1
-        self.menu.draw(win, top, labels, 28, gap)
-        if self.saved:
-            r = self.saved["run"]
-            info = f"Ante {r.get('ante', 1)} · {t('kb.' + r.get('keyboard', 'office'))} · ${r.get('money', 0)}"
-            center(win, top - 2, info, A("faint"))
-        center(win, h - 2, t("menu.hint"), A("dim"))
+        ui.draw_logo(win, 2 if h < 30 else 3, now * 2)
+        center(win, 5 if h < 30 else 6, t("tagline"), A("dim"))
+        bw = min(70, w - 4)
+        x = (w - bw) // 2
+        gap = 2 if h >= 30 else 1
+        top = 8 if h < 30 else 9
+        # a calm panel behind the menu: the falling letters stay outside it
+        for yy in range(top - 1, min(h - 2, top + len(self.main) * gap + 7)):
+            put(win, yy, max(0, x - 2), " " * min(w, bw + 4), A("text"))
+        for n, item in enumerate(self.main):
+            y = top + n * gap
+            sel = n == self.i
+            icon = self.ICONS[item]
+            label = self.label(item)
+            st = ui.clip(self.status(item), bw - ui.width_of(label) - 10)
+            if sel:
+                put(win, y, x, " " * bw, A("sel"))
+                put(win, y, x, f" ▶ {icon}  {label}", A("sel"))
+                put(win, y, x + bw - ui.width_of(st) - 2, st, A("sel"))
+            else:
+                put(win, y, x + 3, icon, A("money") if item == "continue" else A("accent"))
+                put(win, y, x + 6, label, A("bright") if item == "continue" else A("text"))
+                put(win, y, x + bw - ui.width_of(st) - 2, st, A("faint"))
+        # bottom row: smaller things
+        y = top + len(self.main) * gap + (1 if gap == 2 else 0)
+        put(win, y, x + 2, "─" * (bw - 4), A("faint"))
+        cells = []
+        for n, item in enumerate(self.MORE):
+            sel = len(self.main) + n == self.i
+            txt = f" {self.label(item)} "
+            cells.append((txt, A("sel") if sel else A("dim")))
+        total = sum(ui.width_of(c) for c, _a in cells) + 3 * (len(cells) - 1)
+        cx = (w - total) // 2
+        for txt, attr in cells:
+            put(win, y + 1, cx, txt, attr)
+            cx += ui.width_of(txt) + 3
+        # what the selected item is
+        sel = self.items[self.i]
+        dkey = "home.continue.d" if sel == "continue" else f"home.{sel}.d"
+        dy = y + 3
+        for n, line in enumerate(wrap(t(dkey), min(76, w - 6))[:2]):
+            center(win, dy + n, line, A("accent"))
+        if self.is_new_player():
+            tip = wrap(t("home.tip_new"), min(76, w - 4))[:2]
+            ty = h - 2 - len(tip)
+            if ty > dy + 2:
+                for n, line in enumerate(tip):
+                    center(win, ty + n, line, A("good"))
+        center(win, h - 2, t("home.hint"), A("dim"))
         backend = self.app.audio.backend if self.app.audio.active else "—"
         put(win, h - 1, 1, f"v{__version__} · ♪ {backend}", A("faint"))
 
@@ -475,7 +581,7 @@ class KeyboardSelectScreen(Screen):
             audio.play("select")
         elif k == "ESC":
             audio.play("back")
-            self.app.goto(MenuScreen(self.app))
+            self.app.goto(MenuScreen(self.app, "play"))
         elif k == "ENTER":
             kb = self.kb()
             if not self.app.save.is_unlocked(kb.id):
@@ -1564,8 +1670,8 @@ class KeyboardOverlay(Overlay):
 
 
 class OptionsOverlay(Overlay):
-    ITEMS = ["ui_lang", "typing_lang", "sound", "sfx_vol", "music_vol", "music_in_game", "error_sound",
-             "kb_game", "game_sound"]
+    # how your keyboard looks and sounds lives in one place: 'My keyboard'
+    ITEMS = ["ui_lang", "typing_lang", "sound", "sfx_vol", "music_vol", "music_in_game", "error_sound"]
 
     def __init__(self, app):
         super().__init__(app)
@@ -1662,7 +1768,7 @@ class StatsScreen(Screen):
     def key(self, k, now):
         if k in ("ESC", "ENTER"):
             self.app.audio.play("back")
-            self.app.goto(MenuScreen(self.app))
+            self.app.goto(MenuScreen(self.app, "stats"))
 
     def draw(self, win, now):
         st = self.app.save["stats"]
@@ -1694,7 +1800,7 @@ class HowToScreen(Screen):
     def key(self, k, now):
         if k in ("ESC",):
             self.app.audio.play("back")
-            self.app.goto(MenuScreen(self.app))
+            self.app.goto(MenuScreen(self.app, "howto"))
         elif k in ("RIGHT", "ENTER", " "):
             self.page = (self.page + 1) % self.PAGES
             self.app.audio.play("select")
