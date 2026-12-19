@@ -71,13 +71,15 @@ def run_game() -> None:
                     return
                 out.extend(data)
 
-    up, down = "\x1b[A", "\x1b[B"
+    up, down = "\x1bOA", "\x1bOB"     # what xterm sends in keypad mode
     steps = [
         (4.0, ""),                                   # boot screen
         (1.0, "\r"), (1.0, "\r"), (1.0, "\r"),       # new run, keyboard, blind
         (0.3, "a"), (0.3, "b"), (0.3, " "), (0.5, "\x1b"),   # type, pause
         (0.5, down), (0.5, down), (0.8, "\r"), (0.8, "q"), (0.8, "\x1b"),   # view keyboard
         (0.8, "\x1b"),                               # resume
+        (0.3, "c"), (0.5, "\x1b"), (0.4, up), (0.4, up), (1.5, "\r"),   # pause -> save & go to menu
+        (3.5, "\r"), (0.3, "d"),                      # home -> continue the run, same hand
         (0.5, "\x1b"), (0.4, up), (0.8, "\r"),       # pause -> abandon -> menu
     ]
     for wait, keys in steps:
@@ -85,6 +87,14 @@ def run_game() -> None:
             os.write(fd, keys.encode())
         pump(wait)
     # whatever screen we are on, quit cleanly
+    import json
+    with open(env["KG_SAVE"], encoding="utf-8") as f:
+        saved = json.load(f)
+    if "run" in saved:
+        import re
+        print(re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", " ", out.decode("utf-8", "replace"))[-4000:])
+        print(json.dumps(saved["run"])[:600])
+        raise SystemExit("the abandoned run is still saved")
     os.write(fd, b"\x03")
     pump(2.0)
     try:
@@ -97,6 +107,8 @@ def run_game() -> None:
         raise SystemExit("the game crashed")
     if "KEYCAP" not in text.upper() and "█" not in text:
         raise SystemExit("the game drew nothing")
+    if "Continue run" not in text:
+        raise SystemExit("saving the run and going to the menu did not work")
     print("game ran and quit, exit status", status)
     workshop()
 

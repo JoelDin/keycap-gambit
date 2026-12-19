@@ -88,6 +88,7 @@ GL: dict[str, str] = {
     "pause.hands": "Ver xogadas",
     "pause.keyboard": "Ver teclado",
     "pause.options": "Opcións",
+    "pause.menu": "Gardar e saír ao menú",
     "pause.abandon": "Abandonar partida",
     "hands.title": "XOGADAS",
     # -------------------------------------------------------------- hand types

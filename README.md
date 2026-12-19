@@ -59,7 +59,7 @@ build the mechanical keyboard of your dreams, which then **sounds like real swit
 - 🔊 **49 real keyboard recordings** (Cherry MX, Gateron, Holy Panda, NovelKeys Cream, Kailh Box, HHKB Topre, IBM Model M and F, Alps, a typewriter...), with **real key-down and key-up** sounds in kitty, and support for any Mechvibes sound pack.
 - 🎵 **Music synthesised in real time** and near-zero audio latency.
 - 🌍 **Interface in 5 languages** and **typing in 7**.
-- 💾 **Autosave**: quit whenever you like and pick it up later with *Continue run*.
+- 💾 **Autosave**: pause with Esc → *Save & go to menu*, or just quit, and pick it up later with *Continue run*, right in the middle of the hand you were typing.
 - 💻 **Linux, macOS and Windows**, with **zero dependencies** on Linux and macOS (just Python and a terminal).
 
 <div align="center">
@@ -353,8 +353,9 @@ works, silently. Adjust or mute music and effects in **Options**.
 
 ## 💾 Saving
 
-- Your run saves itself after every hand, in the shop and between blinds. Close the game (or the
-  terminal) and **Continue run** is waiting in the menu.
+- Your run saves itself all the time, down to the hand you are typing (words, what you typed and
+  the clock). Press Esc → **Save & go to menu** to do something else (a lesson, a speed test...),
+  or just close the game, and **Continue run** puts you back at the same letter.
 - Stats (best wpm, best hand, words typed...) and unlocked keyboards are saved immediately, even if
   you don't finish the run.
 - Course progress, speed-test records and your keyboard setup are saved too.

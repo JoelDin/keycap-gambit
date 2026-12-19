@@ -39,7 +39,7 @@ teclado mecánico que elijas.
 - 🛠️ **Mi teclado**: monta el tuyo (60 %, 65 %, 75 %, TKL o 100 %, 12 combinaciones de colores y un dibujito encima) o elige uno famoso (HP Victus 16, Keychron K3, Aula F75, HHKB, Model M, ThinkPad...), con las teclas en tu idioma. Sale también en la partida.
 - 🎵 **Música sintetizada en tiempo real** y sonido con latencia mínima.
 - 🌍 **Interfaz en 5 idiomas** (gallego incluido) y **7 idiomas para escribir**.
-- 💾 **Guardado automático**: cierra cuando quieras y sigue luego con *Continuar partida*.
+- 💾 **Guardado automático**: pausa con Esc → *Guardar y salir al menú*, o simplemente cierra, y sigue luego con *Continuar partida* en mitad de la mano que estabas escribiendo.
 - 💻 **Linux, macOS y Windows**, sin dependencias en Linux y macOS: solo Python y una terminal.
 
 ## 🚀 Jugar en 30 segundos
@@ -317,8 +317,9 @@ en silencio. Puedes ajustar o quitar la música y los efectos en **Opciones**.
 
 ## 💾 Guardado
 
-- La partida se guarda sola después de cada mano, en la tienda y entre ciegas. Si cierras el juego
-  (o la terminal), al volver aparece **Continuar partida** en el menú.
+- La partida se guarda sola todo el rato, incluida la mano que estás escribiendo (palabras, lo que
+  llevas escrito y el reloj). Pulsa Esc → **Guardar y salir al menú** para hacer otra cosa (una
+  lección, un test...), o cierra el juego, y **Continuar partida** te deja en la misma letra.
 - Tus estadísticas (mejor ppm, mejor mano, palabras escritas...) y los teclados desbloqueados se
   guardan al momento, aunque no termines la partida.
 - El progreso del curso, tus récords de velocidad y tu teclado elegido también se guardan.

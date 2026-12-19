@@ -15,7 +15,7 @@ from . import content as C
 from . import kbproto, ui
 from . import words as W
 from .audio import AudioEngine
-from .engine import Run, Shop, fmt_mult, gadget_desc
+from .engine import Run, Shop, TypingSession, fmt_mult, gadget_desc
 from .i18n import NATIVE_NAMES, UI_LANGS, detect_lang, get_lang, set_lang, t
 from .save import Save
 from .ui import A, box, center, fill, put, wrap
@@ -44,6 +44,9 @@ class Screen:
 
     def draw(self, win, now: float) -> None:
         pass
+
+    def save_point(self) -> None:
+        """Save the run exactly as this screen has it (runs screens only)."""
 
 
 class Menu:
@@ -156,6 +159,8 @@ class App:
         try:
             self._loop()
         finally:
+            if self.run:
+                self.screen.save_point()     # closing mid-run (even Ctrl+C) keeps the hand you were typing
             if self.kitty:
                 kbproto.disable()
             if self.keyplayer is not None:
@@ -245,11 +250,17 @@ class App:
         curses.doupdate()
 
     # ------------------------------------------------------ save / resume runs
-    def checkpoint(self, phase: str, shop: Shop | None = None) -> None:
+    def checkpoint(self, phase: str, shop: Shop | None = None, hand: dict | None = None) -> None:
         """Save the run in progress so it can be continued after closing the game."""
         if self.run:
             self.save.store_run({"phase": phase, "run": self.run.to_dict(),
-                                 "shop": shop.to_dict() if shop else None})
+                                 "shop": shop.to_dict() if shop else None, "hand": hand})
+
+    def save_and_leave(self) -> None:
+        """Keep the run exactly where it is and go back to the home menu."""
+        self.screen.save_point()
+        self.run = None
+        self.goto(MenuScreen(self, "continue"))
 
     def end_run(self) -> list[str]:
         """The run is over (lost or abandoned): count it and forget the saved copy."""
@@ -302,7 +313,8 @@ class App:
         elif phase == "play" and run.in_blind and run.hands_left <= 0:
             nxt = lambda: self.goto(GameOverScreen(self))  # noqa: E731
         elif phase == "play" and run.in_blind:
-            nxt = lambda: self.goto(PlayScreen(self))  # noqa: E731
+            hand = snap.get("hand")
+            nxt = lambda: self.goto(PlayScreen(self, hand))  # noqa: E731
         else:
             nxt = lambda: self.goto(BlindSelectScreen(self))  # noqa: E731
         self.goto(LoadingScreen(self, f"ANTE {run.ante} · {t('kb.' + run.kb.id)}", nxt, duration=1.6))
@@ -646,6 +658,9 @@ class BlindSelectScreen(Screen):
         super().enter()
         self.app.checkpoint("blind")
 
+    def save_point(self):
+        self.app.checkpoint("blind")
+
     def key(self, k, now):
         if k in ("ENTER", " "):
             self.app.audio.play("confirm")
@@ -743,12 +758,11 @@ class PlayScreen(Screen):
         from .workshop import classic_switch_key
         classic_switch_key(self.app, self.app.run, k, profile, space)
 
-    def __init__(self, app):
+    def __init__(self, app, hand: dict | None = None):
         super().__init__(app)
         run = app.run
         if not run.in_blind:
             run.start_blind()
-        app.checkpoint("play")
         self.boss = run.blind_kind == "boss"
         if self.boss:
             self.music = "boss"
@@ -768,7 +782,43 @@ class PlayScreen(Screen):
         self.end_reason = None
         self.paused_at = None
         self.outcome = None
-        self.new_hand()
+        self.resume_elapsed: float | None = None
+        if not (hand and self.restore_hand(hand)):
+            self.new_hand()
+
+    def restore_hand(self, hand: dict) -> bool:
+        """Put back the hand that was being typed when the run was saved."""
+        try:
+            self.session = TypingSession.from_dict(hand["session"])
+            self.display = dict(hand.get("display") or {})
+            self.app.run.restore_hand_tracking(hand.get("track") or {})
+        except (KeyError, TypeError, ValueError):
+            return False
+        elapsed = hand["session"].get("elapsed")
+        self.state = "ready"
+        if elapsed is not None:
+            # the clock stays stopped at the saved time and runs again with your next key
+            self.state = "typing"
+            self.resume_elapsed = float(elapsed)
+            now = time.monotonic()
+            self.session.start, self.session.end = now - self.resume_elapsed, now
+        self.breakdown = None
+        self.hand_name = ""
+        self.end_reason = None
+        self.save_point()
+        return True
+
+    def save_point(self):
+        hand = None
+        if self.state in ("ready", "typing") and not self.session.finished:
+            now = time.monotonic()
+            if self.paused_at is not None and self.session.started:
+                now = self.paused_at          # the time in the pause menu doesn't count
+            d = self.session.to_dict(now)
+            if self.resume_elapsed is not None:
+                d["elapsed"] = self.resume_elapsed
+            hand = {"session": d, "display": self.display, "track": self.app.run.hand_tracking()}
+        self.app.checkpoint("play", hand=hand)
 
     def enter(self):
         super().enter()
@@ -778,14 +828,17 @@ class PlayScreen(Screen):
     def new_hand(self):
         self.session, self.display = self.app.run.make_session()
         self.state = "ready"
+        self.resume_elapsed = None
         self.breakdown = None
         self.hand_name = ""
         self.chips_show = 0
         self.mult_show = 0.0
         self.end_reason = None
+        self.save_point()
 
     def resumed(self):
-        if self.paused_at is not None and self.session.started and not self.session.finished:
+        if self.paused_at is not None and self.session.started and not self.session.finished \
+                and self.resume_elapsed is None:
             self.session.start += time.monotonic() - self.paused_at
         self.paused_at = None
         self.app.audio.music(self.music, self.app.music_scale_game())
@@ -822,6 +875,9 @@ class PlayScreen(Screen):
 
     def typing_key(self, k, now):
         s, run, audio = self.session, self.app.run, self.app.audio
+        if self.resume_elapsed is not None:
+            s.start, s.end = now - self.resume_elapsed, None
+            self.resume_elapsed = None
         if k in ("BACKSPACE", "CTRL_W"):
             if s.backspace(whole_word=(k == "CTRL_W")):
                 self.click("BACKSPACE", run.kb.sound)
@@ -863,7 +919,7 @@ class PlayScreen(Screen):
     def update(self, now):
         if self.app.overlays:
             return
-        if self.state == "typing" and self.session.tick(now):
+        if self.state == "typing" and self.resume_elapsed is None and self.session.tick(now):
             self.end_hand(now)
         if self.state == "scoring" and now >= self.next_step:
             self.advance_step(now)
@@ -1247,6 +1303,9 @@ class ShopScreen(Screen):
         self.installing: int | None = None
         self.flash: dict = {}
 
+    def save_point(self):
+        self.app.checkpoint("shop", self.shop)
+
     def n_cols(self):
         return len(self.shop.items) + 2 if self.row == 0 else max(1, len(self.app.run.gadgets))
 
@@ -1573,7 +1632,7 @@ class Overlay(Screen):
 class PauseOverlay(Overlay):
     def __init__(self, app):
         super().__init__(app)
-        self.menu = Menu(["resume", "hands", "keyboard", "options", "abandon"])
+        self.menu = Menu(["resume", "hands", "keyboard", "options", "menu", "abandon"])
         self.confirm = False
 
     def key(self, k, now):
@@ -1591,16 +1650,19 @@ class PauseOverlay(Overlay):
             app.push(KeyboardOverlay(app))
         elif choice == "options":
             app.push(OptionsOverlay(app))
+        elif choice == "menu":
+            app.audio.play("back")
+            app.save_and_leave()
         elif choice == "abandon":
             app.end_run()
             app.run = None
             app.goto(MenuScreen(app))
 
     def draw(self, win, now):
-        y, x = self.frame(win, 14, 34, t("pause.title"))
+        y, x = self.frame(win, 16, 34, t("pause.title"))
         labels = {"resume": t("pause.resume"), "hands": t("pause.hands"),
                   "keyboard": t("pause.keyboard"), "options": t("pause.options"),
-                  "abandon": t("pause.abandon")}
+                  "menu": t("pause.menu"), "abandon": t("pause.abandon")}
         for n, item in enumerate(self.menu.items):
             label = labels[item]
             attr = A("sel") if n == self.menu.i else (A("error") if item == "abandon" else A("text"))

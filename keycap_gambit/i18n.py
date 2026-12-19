@@ -167,6 +167,7 @@ S: dict[str, tuple] = {
     "pause.hands": ("Ver jugadas", "Hand types", "Ver jogadas", "Voir les mains"),
     "pause.keyboard": ("Ver teclado", "View keyboard", "Ver teclado", "Voir le clavier"),
     "pause.options": ("Opciones", "Options", "Opções", "Options"),
+    "pause.menu": ("Guardar y salir al menú", "Save & go to menu", "Salvar e ir ao menu", "Sauver et aller au menu"),
     "pause.abandon": ("Abandonar partida", "Abandon run", "Abandonar partida", "Abandonner la partie"),
     "hands.title": ("JUGADAS", "HAND TYPES", "JOGADAS", "MAINS"),
     # -------------------------------------------------------------- hand types

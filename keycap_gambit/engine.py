@@ -155,6 +155,30 @@ class TypingSession:
         if self.wrong_keys - self.forgiven > 0:
             self.forgiven += 1
 
+    # ------------------------------------------------------------ save / load
+    _STATE = ("words", "typed", "committed", "word_errors", "idx", "correct_keys", "wrong_keys",
+              "forgiven", "no_backspace", "sudden_death", "time_limit")
+
+    def to_dict(self, now: float) -> dict:
+        """The hand as it stands, with the time spent so far (the clock is not saved)."""
+        d = {f: getattr(self, f) for f in self._STATE}
+        d["elapsed"] = self.elapsed(now) if self.started else None
+        return d
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "TypingSession":
+        s = cls(d["words"], no_backspace=d.get("no_backspace", False),
+                sudden_death=d.get("sudden_death", False), time_limit=d.get("time_limit"))
+        n = len(s.words)
+        for f in ("typed", "committed", "word_errors"):
+            v = d.get(f)
+            if isinstance(v, list) and len(v) == n:
+                setattr(s, f, list(v))
+        for f in ("idx", "correct_keys", "wrong_keys", "forgiven"):
+            setattr(s, f, int(d.get(f, 0)))
+        s.idx = max(0, min(s.idx, n - 1))
+        return s
+
     # ----------------------------------------------------------------- result
     def accuracy(self) -> float:
         wrong = max(0, self.wrong_keys - self.forgiven)
@@ -390,6 +414,15 @@ class Run:
         )
         self._reset_hand_tracking()
         return session, display
+
+    def hand_tracking(self) -> dict:
+        return {"counts": dict(self.hand_switch_counts), "brown": self.hand_brown_money,
+                "broken": list(self.hand_broken)}
+
+    def restore_hand_tracking(self, d: dict) -> None:
+        self.hand_switch_counts = dict(d.get("counts", {}))
+        self.hand_brown_money = int(d.get("brown", 0))
+        self.hand_broken = list(d.get("broken", []))
 
     def _reset_hand_tracking(self) -> None:
         self.hand_switch_counts: dict[str, int] = {}
