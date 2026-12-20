@@ -251,15 +251,17 @@ def fmt_mult(m: float) -> str:
 
 
 def speed_mult(wpm: float) -> float:
-    """Typing speed multiplies the score: 40 wpm = x1, 80 wpm = x2."""
-    return round(max(0.25, wpm / 40), 2)
+    """Typing speed multiplies the score, gently: 40 wpm = x1, 80 wpm = x1.5, 120 wpm = x2.
+    Items, hand levels and accuracy matter more than raw speed."""
+    return round(max(0.7, 0.5 + wpm / 80), 2)
 
 
 def gadget_desc(g: dict | str) -> str:
     """Description of a gadget id (shop) or an owned gadget dict (with its counter)."""
     if isinstance(g, str):
         return t("gd." + g, n=5 if g == "energy" else 0)
-    return t("gd." + g["id"], n=g.get("n", 0))
+    n = g.get("n", 0)
+    return t("gd." + g["id"], n=2 * n if g["id"] == "plant" else n)
 
 
 # ======================================================================== run
@@ -527,38 +529,38 @@ class Run:
             gid = g["id"]
             name = t("g." + gid)
             if gid == "coffee":
-                add(name, "mult", 4)
+                add(name, "mult", 6)
             elif gid == "wristrest":
-                add(name, "chips", 40)
+                add(name, "chips", 60)
             elif gid == "rgb":
-                add(name, "xmult", 1.5)
+                add(name, "xmult", 2)
             elif gid == "duck":
                 m = r.perfect_words // 4
                 if m:
                     money += m
                     steps.append(Step(name, "money", m, chips, mult))
             elif gid == "metronome":
-                if self.last_wpm is not None and r.wpm > 0 and r.wpm >= self.last_wpm:
+                if self.last_wpm is not None and r.wpm > 0 and r.wpm >= self.last_wpm * 0.9:
                     add(name, "xmult", 2)
             elif gid == "coil":
                 if r.max_streak:
-                    add(name, "chips", 4 * r.max_streak)
+                    add(name, "chips", 6 * r.max_streak)
             elif gid == "plant":
                 if g["n"]:
-                    add(name, "mult", g["n"])
+                    add(name, "mult", 2 * g["n"])
             elif gid == "headphones" and boss:
-                add(name, "xmult", 2)
+                add(name, "xmult", 3)
             elif gid == "energy":
-                add(name, "mult", 12)
+                add(name, "mult", 15)
                 g["n"] -= 1
                 if g["n"] <= 0:
                     self.gadgets.remove(g)
                     messages.append(t("play.energy_gone", name=name))
             elif gid == "cat":
-                add(name, "xmult", 2.5)
+                add(name, "xmult", 3)
             elif gid == "chair":
                 if self.money > 0:
-                    add(name, "chips", 2 * self.money)
+                    add(name, "chips", 3 * self.money)
 
         add(t("play.speed", w=int(round(r.wpm))), "xmult", speed_mult(r.wpm))
         penalty = 1 - r.accuracy ** 2

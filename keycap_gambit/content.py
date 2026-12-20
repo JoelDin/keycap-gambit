@@ -123,9 +123,9 @@ BOSS_BY_ID = {b.id: b for b in BOSSES}
 
 FINAL_ANTE = 8
 
-# score targets for the small blind of each ante; big = x1.5, boss = x1.75
-BASE_TARGETS = [300, 800, 2000, 4500, 9000, 16000, 27000, 45000]
-BLIND_MULT = {"small": 1.0, "big": 1.5, "boss": 1.75}
+# score targets for the small blind of each ante; big = x1.5, boss = x1.7
+BASE_TARGETS = [300, 750, 1800, 4000, 8000, 14000, 23000, 36000]
+BLIND_MULT = {"small": 1.0, "big": 1.5, "boss": 1.7}
 BLIND_REWARD = {"small": 3, "big": 4, "boss": 5}
 
 

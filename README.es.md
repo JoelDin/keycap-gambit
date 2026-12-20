@@ -96,7 +96,7 @@ Cada opción muestra tu progreso al lado (mejor ante, siguiente lección, récor
 
    - **Fichas:** las palabras bien escritas, más los switches y los accesorios.
    - **Multi:** sale de tu jugada, de los switches y de los accesorios.
-   - **Velocidad:** multiplica todo. **40 ppm = ×1, 80 ppm = ×2.** Escribir rápido paga.
+   - **Velocidad:** multiplica todo. **40 ppm = ×1, 80 ppm = ×1,5.** La velocidad ayuda, pero tus objetos cuentan más.
    - **Precisión:** al cuadrado. Cada fallo duele.
 5. **Cobra y compra.** En la tienda hay accesorios, switches (que instalas en la tecla que quieras) y manuales para subir de nivel tus jugadas.
 6. **Sobrevive a las 8 ciegas jefe.** Después, si te atreves, sigue en modo infinito.

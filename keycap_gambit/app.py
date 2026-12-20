@@ -1112,7 +1112,7 @@ class PlayScreen(Screen):
                 box(win, y, x, 4, tw, attr, heavy=hot)
                 label = f"{gd.icon} {name}"
                 if g["id"] in ("plant", "energy"):
-                    label += f" ({g['n']})"
+                    label += f" ({g['n'] * (2 if g['id'] == 'plant' else 1)})"
                 for j, part in enumerate(wrap(label, tw - 2)[:2]):
                     part = ui.clip(part, tw - 2)
                     part += " " * (tw - 2 - ui.width_of(part))

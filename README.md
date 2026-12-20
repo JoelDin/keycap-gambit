@@ -30,7 +30,7 @@ Love chasing your best score on **monkeytype**? Lost whole nights to **Balatro**
 
 - every hand is a short text you **type against the clock**,
 - every correct word scores **chips**, your switches and gadgets add **mult**,
-- your **speed multiplies everything** (80 wpm = ×2) and accuracy is squared,
+- your **speed multiplies everything** (gently: 80 wpm = ×1.5, so items matter more than raw speed) and accuracy is squared,
 - and **boss blinds** change the rules: type in Portuguese, read mirrored words, lose your backspace...
 
 The only way to beat ante 8 is to **actually type better**. So it ships with a full **typing school**
@@ -129,7 +129,7 @@ Every item shows your progress next to it (best ante, next lesson, best wpm, you
 
    - **Chips:** your correctly typed words, plus switches and gadgets.
    - **Mult:** comes from your hand type, your switches and your gadgets.
-   - **Speed:** multiplies everything. **40 wpm = ×1, 80 wpm = ×2.** Typing fast pays.
+   - **Speed:** multiplies everything. **40 wpm = ×1, 80 wpm = ×1.5.** Speed helps, but your items matter more.
    - **Accuracy:** squared. Every mistake hurts.
 5. **Cash out and shop.** Buy gadgets, switches (install them on the key you want) and manuals that level up your hands.
 6. **Survive all 8 boss blinds.** Then, if you dare, keep going in endless mode.
