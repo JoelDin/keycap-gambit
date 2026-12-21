@@ -317,7 +317,7 @@ class App:
             nxt = lambda: self.goto(PlayScreen(self, hand))  # noqa: E731
         else:
             nxt = lambda: self.goto(BlindSelectScreen(self))  # noqa: E731
-        self.goto(LoadingScreen(self, f"ANTE {run.ante} · {t('kb.' + run.kb.id)}", nxt, duration=1.6))
+        self.goto(LoadingScreen(self, f"ANTE {run.ante} · {t('kb.' + run.kb.id)}", nxt, duration=0.8))
 
 
 # ============================================================ language pick
@@ -349,7 +349,7 @@ class LoadingScreen(Screen):
 
     music = "loading"
 
-    def __init__(self, app, title: str, after, duration: float = 2.6, wait_music: bool = False):
+    def __init__(self, app, title: str, after, duration: float = 1.2, wait_music: bool = False):
         super().__init__(app)
         self.title = title
         self.after = after
@@ -363,7 +363,7 @@ class LoadingScreen(Screen):
         return min(1.0, (now - self.t0) / self.duration)
 
     def key(self, k, now):
-        if now - self.t0 > 0.4:
+        if now - self.t0 > 0.25:
             self.finish()
 
     def finish(self):
@@ -395,14 +395,14 @@ class LoadingScreen(Screen):
         center(win, 16, f"◆ {t('loading.tip')} ◆", A("money"))
         for i, line in enumerate(wrap(self.tip, tw)):
             center(win, 17 + i, line, A("text"))
-        if now - self.t0 > 0.4:
+        if now - self.t0 > 0.25:
             center(win, h - 2, t("loading.skip"), A("faint"))
 
 
 class BootScreen(LoadingScreen):
     def __init__(self, app):
         super().__init__(app, t("loading.title"), lambda: app.goto(MenuScreen(app)),
-                         duration=2.2, wait_music=True)
+                         duration=1.2, wait_music=True)
 
 
 # ====================================================================== menu

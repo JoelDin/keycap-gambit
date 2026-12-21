@@ -226,7 +226,8 @@ Lo que puedes montar:
 - **Modelos famosos**: HP Victus 16, Keychron K3, Aula F75 (con su rueda), HHKB Professional, Apple
   Magic Keyboard, MacBook Air, ThinkPad (con su punto rojo), IBM Model M, Corsair K70 y Logitech MX Keys.
 - **Idioma de las teclas**: todos se pueden poner en español ISO (con su `Ñ`, su `Ç` y el Enter en L),
-  inglés ANSI, AZERTY, QWERTZ, ABNT2, portugués o italiano.
+  inglés ANSI, AZERTY, QWERTZ, ABNT2, portugués o italiano. O sin letras: **teclas lisas**, el truco
+  clásico para aprender a no mirar (la siguiente tecla se sigue iluminando).
 
 <img src="docs/victus.svg" alt="HP Victus 16 en español" width="760">
 

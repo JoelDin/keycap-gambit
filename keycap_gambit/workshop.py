@@ -114,7 +114,7 @@ class WorkshopScreen(Screen):
             out = ["kb_model"]
             if (p.get("kb_model") or "custom") == "custom":
                 out += ["kb_size", "kb_theme", "kb_art"]
-            return out + ["layout"]
+            return out + ["layout", "kb_blank"]
         if tab == "sound":
             return ["sound", "sound_mode", "sound_tone", "sound_stereo"]
         return ["kb_game", "game_sound"]
@@ -140,6 +140,8 @@ class WorkshopScreen(Screen):
             return t("sd.tone." + (p.get("sound_tone") or "normal"))
         if row == "sound_stereo":
             return t("sd.on") if p.get("sound_stereo", True) else t("sd.off")
+        if row == "kb_blank":
+            return t("ws.blank_on") if p.get("kb_blank") else t("ws.blank_off")
         if row == "kb_game":
             return t("ws.yes_design") if p.get("kb_game", True) else t("ws.no_design")
         if row == "game_sound":
@@ -191,6 +193,8 @@ class WorkshopScreen(Screen):
             p[row] = not p.get(row, True)
             keys_of(self.app)
             self.demo()
+        elif row == "kb_blank":
+            p[row] = not p.get(row, False)
         elif row == "kb_game":
             p[row] = not p.get(row, True)
         elif row == "game_sound":

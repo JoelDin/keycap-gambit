@@ -100,4 +100,7 @@ The cuts are part of Switchtone, MIT License, Copyright (c) 2026 Soroush Yousefp
 All of them were modified by `tools/build_soundpacks.py` (and `tools/slicer.py`): decoded, mixed down to mono
 44.1 kHz, cut into one press and one release clip per key, the quiet part before each
 hit removed so it plays the instant a key is typed, short fades added, and the volume
-of each pack evened out. Clips are stored as raw 16-bit PCM inside the `.kgs` zip files.
+of each pack evened out. Background noise (room hiss, hum, microphone noise) was then
+reduced with `tools/denoise.py` (spectral noise reduction, a fade to silence at the end of
+each clip and a gentle high-pass filter); the keystrokes themselves are left as recorded.
+Clips are stored as raw 16-bit PCM inside the `.kgs` zip files.

@@ -114,6 +114,18 @@ class DrawTests(unittest.TestCase):
             for s in ("Q", "Ñ", "Ç", "F12"):
                 self.assertIn(s, text)
 
+    def test_blank_keycaps_have_no_legends(self):
+        with mock.patch.object(ui, "rgb", lambda *a, **k: 0):
+            for prefs in ({"kb_size": "75", "kb_blank": True}, {"kb_model": KD.FAMOUS[0].id, "kb_blank": True}):
+                d = KD.design_for(prefs, TR.LAYOUTS["es"])
+                self.assertFalse([k.label for k in d.board.keys if k.label and not
+                                  (k.code == "Escape" and d.theme.esc)], prefs)
+                win = FakeWin()
+                KD.draw(win, 0, 0, d, 4, False, False, {"KeyA": KD.FLASH})
+                text = win.text()
+                for s in ("Q", "Ñ", "F12", "ctrl"):
+                    self.assertNotIn(s, text, prefs)
+
     def test_fit_shrinks_to_the_room(self):
         d = KD.design_for({"kb_size": "100", "kb_theme": "retro"}, TR.LAYOUTS["es"])
         big = KD.fit(d, 40, 200)

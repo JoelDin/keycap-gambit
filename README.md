@@ -260,7 +260,8 @@ What you can build:
   MX Keys.
 - **Switches**: the recording it sounds with.
 - **Key legends**: every board can wear Spanish ISO legends (with `Ñ`, `Ç` and the L-shaped Enter),
-  US ANSI, AZERTY, QWERTZ, ABNT2, Portuguese or Italian.
+  US ANSI, AZERTY, QWERTZ, ABNT2, Portuguese or Italian. Or none at all: **blank keycaps**, the classic
+  way to learn not to look (the next key still lights up).
 
 | | |
 |---|---|

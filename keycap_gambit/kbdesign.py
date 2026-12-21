@@ -532,6 +532,7 @@ def design_for(prefs: dict, layout) -> Design:
         board = build(m.shape, lay)
         board.marks = list(m.marks)
         _label(board, lay, m.labels, m.theme)
+        _blank(board, prefs, m.theme)
         return Design(board, m.theme, ARTS.get(m.art), m.name)
     theme_id = prefs.get("kb_theme") if prefs.get("kb_theme") in THEMES else "gambit"
     theme = THEMES[theme_id]
@@ -540,7 +541,18 @@ def design_for(prefs: dict, layout) -> Design:
     board = build(size, layout)
     labels = {"Escape": theme.esc} if theme.esc else {}
     _label(board, layout, labels, theme)
+    _blank(board, prefs, theme)
     return Design(board, theme, ARTS.get(art if art in ARTS else "none"), "")
+
+
+def _blank(board: Board, prefs: dict, theme: Theme) -> None:
+    """Blank keycaps (prefs["kb_blank"]): no legends at all, the classic way to learn not to look.
+    An artisan Esc keeps its drawing: it is a decoration, not a legend."""
+    if not prefs.get("kb_blank"):
+        return
+    for k in board.keys:
+        if not (k.code == "Escape" and theme.esc):
+            k.label = ""
 
 
 def _ansi(layout):
