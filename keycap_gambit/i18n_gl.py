@@ -154,6 +154,7 @@ GL: dict[str, str] = {
     "opt.title": "OPCIÓNS",
     "opt.ui_lang": "Idioma do xogo",
     "opt.type_lang": "Idioma de escritura",
+    "opt.type_lang_same": "{lang} (como o xogo)",
     "opt.sound": "Son",
     "opt.sfx_vol": "Volume de switches e efectos",
     "opt.music_vol": "Volume da música",

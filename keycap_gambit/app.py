@@ -1792,7 +1792,7 @@ class OptionsOverlay(Overlay):
             return NATIVE_NAMES[get_lang()]
         if item == "typing_lang":
             lang = save["typing_lang"]
-            return NATIVE_NAMES[lang] if lang else f"= {NATIVE_NAMES[get_lang()]}"
+            return NATIVE_NAMES[lang] if lang else t("opt.type_lang_same", lang=NATIVE_NAMES[get_lang()])
         if item in ("sound", "music_in_game", "error_sound"):
             return t("yes") if save[item] else t("no")
         if item == "kb_game":

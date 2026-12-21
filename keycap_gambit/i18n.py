@@ -270,6 +270,8 @@ S: dict[str, tuple] = {
     "opt.title": ("OPCIONES", "OPTIONS", "OPÇÕES", "OPTIONS"),
     "opt.ui_lang": ("Idioma del juego", "Game language", "Idioma do jogo", "Langue du jeu"),
     "opt.type_lang": ("Idioma de escritura", "Typing language", "Idioma de digitação", "Langue de frappe"),
+    "opt.type_lang_same": ("{lang} (como el juego)", "{lang} (same as the game)", "{lang} (como o jogo)",
+                           "{lang} (comme le jeu)"),
     "opt.sound": ("Sonido", "Sound", "Som", "Son"),
     "opt.sfx_vol": ("Volumen de switches y efectos", "Switch & SFX volume",
                     "Volume de switches e efeitos", "Volume des switches et effets"),
