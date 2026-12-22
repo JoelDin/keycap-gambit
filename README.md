@@ -30,7 +30,7 @@ Love chasing your best score on **monkeytype**? Lost whole nights to **Balatro**
 
 - every hand is a short text you **type against the clock**,
 - every correct word scores **chips**, your switches and gadgets add **mult**,
-- your **speed multiplies everything** (gently: 80 wpm = ×1.5, so items matter more than raw speed) and accuracy is squared,
+- your **speed multiplies everything** (70 wpm = ×1.5, 100 wpm = ×2) and a few slips barely cost anything, so it pays to be bold,
 - and **boss blinds** change the rules: type in Portuguese, read mirrored words, lose your backspace...
 
 The only way to beat ante 8 is to **actually type better**. So it ships with a full **typing school**
@@ -124,13 +124,14 @@ Every item shows your progress next to it (best ante, next lesson, best wpm, you
 4. **Score:**
 
    ```
-   score = chips × mult × speed × accuracy²
+   score = chips × mult × speed × accuracy
    ```
 
    - **Chips:** your correctly typed words, plus switches and gadgets.
    - **Mult:** comes from your hand type, your switches and your gadgets.
-   - **Speed:** multiplies everything. **40 wpm = ×1, 80 wpm = ×1.5.** Speed helps, but your items matter more.
-   - **Accuracy:** squared. Every mistake hurts.
+   - **Speed:** multiplies everything. **40 wpm = ×1, 70 wpm = ×1.5, 100 wpm = ×2.**
+   - **Accuracy:** up to 3 % mistakes is free; below 97 % every 1 % costs 2 % of the score. Going faster with a
+     few slips usually beats typing slowly and perfectly.
 5. **Cash out and shop.** Buy gadgets, switches (install them on the key you want) and manuals that level up your hands.
 6. **Survive all 8 boss blinds.** Then, if you dare, keep going in endless mode.
 
@@ -144,10 +145,10 @@ Every item shows your progress next to it (best ante, next lesson, best wpm, you
 |---|---|---|
 | **Divine Typist** | 100 % accuracy at 60+ wpm | 80 × 8 |
 | **Flawless** | 100 % accuracy, every word right | 45 × 4 |
-| **Sprinter** | 60+ wpm with 95 % accuracy | 35 × 4 |
+| **Sprinter** | 60+ wpm with 92 % accuracy | 35 × 4 |
 | **Streak** | 10 or more words in a row without a mistake | 25 × 3 |
 | **Paragraph** | A normal hand | 10 × 2 |
-| **Stumble** | Accuracy below 85 % | 5 × 1 |
+| **Stumble** | Accuracy below 80 % | 5 × 1 |
 
 <img src="docs/score.svg" alt="Score breakdown of a hand" width="760">
 
@@ -317,17 +318,17 @@ Buy them in the shop and choose which key gets them. Tip: put them on the most c
 | The Academy | Words with mandatory accents (`canción`, `pingüino`...) |
 | The Mirror | Words are shown backwards |
 | The Fog | You only see the current and the next word |
-| The Ghost | The word vanishes as soon as you start typing it |
+| The Ghost | Once you start a word it fades: you only see its next letter |
 | The Shouter | EVERYTHING IN CAPITALS |
 | The Grammarian | Capitals and punctuation |
 | The Accountant | Numbers between the words |
-| The Perfectionist | One mistake ends the hand |
+| The Perfectionist | The third mistake ends the hand |
 | Point of No Return | No backspace |
 | The Thief | Your switches don't work |
 | The Lefty | Only words typed with the left hand |
 | The Coder | Code and symbols: `x==y`, `arr[0]`, `=>` |
 | The Clock | Time limit per hand |
-| **Grandmaster** | The final boss: two of the above at once |
+| **Grandmaster** | The final boss: two of the above at once (never The Perfectionist or The Mirror) |
 
 ### Desk gadgets
 

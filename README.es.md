@@ -25,7 +25,7 @@ como **Balatro** diciendo *"una partida más"*? **Keycap Gambit** junta las dos 
 texto que escribes contra el reloj, cada palabra bien escrita suma fichas, tu velocidad multiplica la
 puntuación y las ciegas jefe te cambian las reglas a mitad de partida.
 
-La única forma de llegar al ante 8 es **escribir mejor**: más rápido, sin fallos y con un teclado bien montado.
+La única forma de llegar al ante 8 es **escribir mejor**: más rápido, con pocos fallos y con un teclado bien montado.
 Y para eso trae su propia **escuela de mecanografía**: un curso que te enseña a escribir con los diez
 dedos, tests de velocidad como los de monkeytype y textos para practicar sin parar, sonando como el
 teclado mecánico que elijas.
@@ -91,13 +91,14 @@ Cada opción muestra tu progreso al lado (mejor ante, siguiente lección, récor
 4. **Puntúa:**
 
    ```
-   puntuación = fichas × multi × velocidad × precisión²
+   puntuación = fichas × multi × velocidad × precisión
    ```
 
    - **Fichas:** las palabras bien escritas, más los switches y los accesorios.
    - **Multi:** sale de tu jugada, de los switches y de los accesorios.
-   - **Velocidad:** multiplica todo. **40 ppm = ×1, 80 ppm = ×1,5.** La velocidad ayuda, pero tus objetos cuentan más.
-   - **Precisión:** al cuadrado. Cada fallo duele.
+   - **Velocidad:** multiplica todo. **40 ppm = ×1, 70 ppm = ×1,5, 100 ppm = ×2.**
+   - **Precisión:** hasta un 3 % de fallos es gratis; por debajo del 97 %, cada 1 % quita un 2 % de la
+     puntuación. Ir más rápido con algún fallo suele dar más que ir lento y perfecto.
 5. **Cobra y compra.** En la tienda hay accesorios, switches (que instalas en la tecla que quieras) y manuales para subir de nivel tus jugadas.
 6. **Sobrevive a las 8 ciegas jefe.** Después, si te atreves, sigue en modo infinito.
 
@@ -107,10 +108,10 @@ Cada opción muestra tu progreso al lado (mejor ante, siguiente lección, récor
 |---|---|---|
 | **Mecanógrafo Divino** | 100 % de precisión y 60+ ppm | 80 × 8 |
 | **Impecable** | 100 % de precisión, todo bien escrito | 45 × 4 |
-| **Velocista** | 60+ ppm con un 95 % de precisión | 35 × 4 |
+| **Velocista** | 60+ ppm con un 92 % de precisión | 35 × 4 |
 | **Racha** | 10 o más palabras seguidas sin fallo | 25 × 3 |
 | **Párrafo** | Una mano normal | 10 × 2 |
-| **Tropiezo** | Precisión por debajo del 85 % | 5 × 1 |
+| **Tropiezo** | Precisión por debajo del 80 % | 5 × 1 |
 
 <img src="docs/score.svg" alt="Desglose de la puntuación de una mano" width="760">
 
@@ -280,17 +281,17 @@ frecuentes de tu idioma.
 | La Academia | Palabras con tildes obligatorias (`canción`, `pingüino`...) |
 | El Espejo | Las palabras se ven al revés |
 | La Niebla | Solo ves la palabra actual y la siguiente |
-| El Fantasma | La palabra desaparece en cuanto empiezas a escribirla |
+| El Fantasma | Al empezar una palabra se desvanece: solo ves su siguiente letra |
 | El Gritón | TODO EN MAYÚSCULAS |
 | La Gramática | Mayúsculas y puntuación |
 | El Contable | Números entre las palabras |
-| El Perfeccionista | Un solo error termina la mano |
+| El Perfeccionista | Al tercer error se acaba la mano |
 | El Sin Retorno | Sin tecla de retroceso |
 | El Ladrón | Tus switches no funcionan |
 | El Zurdo | Solo palabras de la mano izquierda |
 | El Programador | Código y símbolos: `x==y`, `arr[0]`, `=>` |
 | El Reloj | Tiempo límite por mano |
-| **Gran Maestro** | El jefe final: combina dos de los anteriores |
+| **Gran Maestro** | El jefe final: combina dos de los anteriores (nunca El Perfeccionista ni El Espejo) |
 
 ### Accesorios de escritorio
 

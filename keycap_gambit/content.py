@@ -100,6 +100,7 @@ class Boss:
     id: str
     category: str
     min_ante: int = 1
+    final_ok: bool = True  # may be paired with a text boss on the final ante
 
 
 BOSSES: list[Boss] = [
@@ -111,15 +112,16 @@ BOSSES: list[Boss] = [
     Boss("coder", "text", 2),
     Boss("grammar", "text"),
     Boss("shouter", "display"),
-    Boss("mirror", "display", 2),
+    Boss("mirror", "display", 3, final_ok=False),
     Boss("fog", "display"),
-    Boss("ghost", "display", 2),
-    Boss("perfectionist", "rule", 3),
+    Boss("ghost", "display", 3),
+    Boss("perfectionist", "rule", 3, final_ok=False),
     Boss("nobackspace", "rule"),
     Boss("thief", "rule"),
     Boss("clock", "rule", 2),
 ]
 BOSS_BY_ID = {b.id: b for b in BOSSES}
+PERFECTIONIST_SLIPS = 3  # The Perfectionist ends the hand on this many mistakes
 
 FINAL_ANTE = 8
 

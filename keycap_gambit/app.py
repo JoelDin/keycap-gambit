@@ -912,6 +912,8 @@ class PlayScreen(Screen):
                     audio.play("error", 0.45)
         if res == "space_bad" and self.app.save["error_sound"]:
             audio.play("error", 0.45)
+        if res in ("wrong", "space_bad") and s.sudden_death and not s.finished:
+            self.app.toast(t("play.slip", n=s.slips_left()), "error")
         if s.finished:
             self.end_hand(now)
 
@@ -1172,7 +1174,7 @@ class PlayScreen(Screen):
                         attr = A("bright") if typed[j] == ch else A("error")
                     else:
                         attr = A("dim")
-                        if hidden or (ghost and i == s.idx and typed):
+                        if hidden or (ghost and i == s.idx and typed and j > len(typed)):
                             ch = "·"
                             attr = A("faint")
                     cells.append([ch, attr])

@@ -3,7 +3,7 @@ import unittest
 
 from keycap_gambit import content as C
 from keycap_gambit import words as W
-from keycap_gambit.engine import Run, Shop, TypingSession
+from keycap_gambit.engine import Run, Shop, TypingSession, acc_penalty, speed_mult
 from keycap_gambit.i18n import S, UI_LANGS, set_lang, t
 
 
@@ -55,6 +55,17 @@ class TypingSessionTests(unittest.TestCase):
         self.assertTrue(s.finished)
         self.assertEqual(s.ended_by, "sudden")
         self.assertEqual(s.result(3).correct_words, ["abc"])
+
+    def test_sudden_death_with_three_slips(self):
+        s = TypingSession(["abc", "def", "ghi"], sudden_death=3)
+        type_text(s, "abc dxf ")
+        self.assertFalse(s.finished)
+        self.assertEqual(s.slips_left(), 1)
+        restored = TypingSession.from_dict(s.to_dict(2.0))
+        self.assertEqual(restored.slips_left(), 1)
+        type_text(s, "x", start=5)
+        self.assertTrue(s.finished)
+        self.assertEqual(s.ended_by, "sudden")
 
     def test_time_limit(self):
         s = TypingSession(["abc", "def"], time_limit=5)
@@ -127,6 +138,23 @@ class RunTests(unittest.TestCase):
         good = self.play_hand(a).total
         bad = self.play_hand(b, perfect=False).total
         self.assertLess(bad, good)
+
+    def test_speed_pays_more_than_a_few_slips_cost(self):
+        self.assertEqual(speed_mult(40), 1.0)
+        self.assertEqual(speed_mult(70), 1.5)
+        self.assertEqual(acc_penalty(0.98), 0.0)
+        self.assertAlmostEqual(acc_penalty(0.90), 0.14)
+        self.assertAlmostEqual(acc_penalty(0.0), 0.75)
+        careful = speed_mult(45) * (1 - acc_penalty(0.99))
+        bolder = speed_mult(60) * (1 - acc_penalty(0.93))
+        self.assertGreater(bolder, careful * 1.1)
+
+    def test_final_boss_never_pairs_the_harshest_rules(self):
+        for seed in range(60):
+            run = Run("office", "es", seed=seed)
+            spec = run.boss_for(C.FINAL_ANTE)
+            self.assertNotIn("perfectionist", spec["effects"])
+            self.assertNotIn("mirror", spec["effects"])
 
     def test_ante_one_small_blind_is_beatable_by_average_typist(self):
         run = Run("office", "es", seed=3)

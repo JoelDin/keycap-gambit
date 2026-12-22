@@ -45,7 +45,9 @@ class TypingSession:
         self.end: float | None = None
         self.ended_by: str | None = None
         self.no_backspace = no_backspace
-        self.sudden_death = sudden_death
+        # sudden death: how many mistakes end the hand (0 = off; True counts as 1)
+        self.sudden_death = int(sudden_death)
+        self.slips = 0
         self.time_limit = time_limit
 
     # ------------------------------------------------------------------ state
@@ -108,7 +110,7 @@ class TypingSession:
             self.wrong_keys += 1
             self.word_errors[i] += 1
             res = "wrong"
-        if res == "wrong" and self.sudden_death:
+        if res == "wrong" and self._slip():
             self._finish(now, "sudden")
             return res
         if i == len(self.words) - 1 and self.typed[i] == word:
@@ -127,7 +129,7 @@ class TypingSession:
         else:
             self.wrong_keys += 1
             self.word_errors[i] += 1
-            if self.sudden_death:
+            if self._slip():
                 self._finish(now, "sudden")
                 return "space_bad"
         if i == len(self.words) - 1:
@@ -135,6 +137,16 @@ class TypingSession:
         else:
             self.idx += 1
         return "space_ok" if ok else "space_bad"
+
+    def _slip(self) -> bool:
+        """Count a mistake under sudden death. True when it ends the hand."""
+        if not self.sudden_death:
+            return False
+        self.slips += 1
+        return self.slips >= self.sudden_death
+
+    def slips_left(self) -> int:
+        return max(0, self.sudden_death - self.slips)
 
     def backspace(self, whole_word: bool = False) -> bool:
         if self.no_backspace or self.finished:
@@ -157,7 +169,7 @@ class TypingSession:
 
     # ------------------------------------------------------------ save / load
     _STATE = ("words", "typed", "committed", "word_errors", "idx", "correct_keys", "wrong_keys",
-              "forgiven", "no_backspace", "sudden_death", "time_limit")
+              "forgiven", "no_backspace", "sudden_death", "time_limit", "slips")
 
     def to_dict(self, now: float) -> dict:
         """The hand as it stands, with the time spent so far (the clock is not saved)."""
@@ -174,7 +186,7 @@ class TypingSession:
             v = d.get(f)
             if isinstance(v, list) and len(v) == n:
                 setattr(s, f, list(v))
-        for f in ("idx", "correct_keys", "wrong_keys", "forgiven"):
+        for f in ("idx", "correct_keys", "wrong_keys", "forgiven", "slips"):
             setattr(s, f, int(d.get(f, 0)))
         s.idx = max(0, min(s.idx, n - 1))
         return s
@@ -251,9 +263,19 @@ def fmt_mult(m: float) -> str:
 
 
 def speed_mult(wpm: float) -> float:
-    """Typing speed multiplies the score, gently: 40 wpm = x1, 80 wpm = x1.5, 120 wpm = x2.
-    Items, hand levels and accuracy matter more than raw speed."""
-    return round(max(0.7, 0.5 + wpm / 80), 2)
+    """Typing speed multiplies the score: 40 wpm = x1, 70 wpm = x1.5, 100 wpm = x2.
+    Going faster pays off a bit more than a few mistakes cost (see acc_penalty)."""
+    return round(max(0.7, 1 / 3 + wpm / 60), 2)
+
+
+ACC_FREE = 0.97   # mistakes up to 3% cost nothing
+ACC_SLOPE = 2.0   # then every 1% of accuracy below that costs 2% of the score
+ACC_FLOOR = 0.25  # a messy hand still keeps a quarter of its score
+
+
+def acc_penalty(accuracy: float) -> float:
+    """Share of the score lost to mistakes (before items that halve it)."""
+    return min(1 - ACC_FLOOR, ACC_SLOPE * max(0.0, ACC_FREE - accuracy))
 
 
 def gadget_desc(g: dict | str) -> str:
@@ -339,7 +361,7 @@ class Run:
             fresh = [b for b in pool if b.id not in self.used_bosses] or pool
             if final:
                 texts = [b.id for b in pool if b.category == "text"]
-                others = [b.id for b in pool if b.category != "text"]
+                others = [b.id for b in pool if b.category != "text" and b.final_ok]
                 spec = {"id": "final", "effects": [self.rng.choice(texts), self.rng.choice(others)]}
             else:
                 b = self.rng.choice(fresh)
@@ -367,7 +389,7 @@ class Run:
         return [self.effect_desc(spec["effects"][0])]
 
     def clock_seconds(self) -> int:
-        return int(round(self.words_per_hand() * 1.8))
+        return int(round(self.words_per_hand() * 2.4))
 
     # ---------------------------------------------------------------- gadgets
     def has(self, gid: str) -> bool:
@@ -411,7 +433,7 @@ class Run:
         session = TypingSession(
             words,
             no_backspace="nobackspace" in effects or self.kb.id == "typewriter",
-            sudden_death="perfectionist" in effects,
+            sudden_death=C.PERFECTIONIST_SLIPS if "perfectionist" in effects else 0,
             time_limit=self.clock_seconds() if "clock" in effects else None,
         )
         self._reset_hand_tracking()
@@ -470,11 +492,11 @@ class Run:
             return "divine"
         if perfect:
             return "flawless"
-        if r.wpm >= fast and r.accuracy >= 0.95:
+        if r.wpm >= fast and r.accuracy >= 0.92:
             return "sprinter"
         if r.max_streak >= 10:
             return "streak"
-        if r.accuracy < 0.85:
+        if r.accuracy < 0.80:
             return "stumble"
         return "paragraph"
 
@@ -563,7 +585,7 @@ class Run:
                     add(name, "chips", 3 * self.money)
 
         add(t("play.speed", w=int(round(r.wpm))), "xmult", speed_mult(r.wpm))
-        penalty = 1 - r.accuracy ** 2
+        penalty = acc_penalty(r.accuracy)
         if self.has("corrector"):
             penalty /= 2
         if self.kb.id == "split":
