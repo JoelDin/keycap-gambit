@@ -44,30 +44,45 @@ teclado mecánico que elijas.
 
 ## 🚀 Jugar en 30 segundos
 
+Con [pipx](https://pipx.pypa.io), en macOS y Linux:
+
 ```bash
-pipx install git+https://github.com/JoelDin/keycap-gambit
+pipx install https://github.com/JoelDin/keycap-gambit/archive/refs/heads/main.zip
 keycap-gambit
 ```
+
+En **Windows**, instálalo con esta otra línea. Usa Python 3.14 para el juego, y lo descarga si no lo tienes,
+porque una de las librerías todavía no está lista para Python 3.15 en Windows:
+
+```powershell
+pipx install --python 3.14 --fetch-python missing https://github.com/JoelDin/keycap-gambit/archive/refs/heads/main.zip
+keycap-gambit
+```
+
+<details>
+<summary><b>Todavía no tengo pipx</b></summary>
+
+| Sistema | Comandos |
+|---|---|
+| Windows | Instala [Python](https://www.python.org/downloads/), luego `py -m pip install --user pipx` y `py -m pipx ensurepath`, y abre otra terminal |
+| macOS | `brew install pipx` y `pipx ensurepath`, y abre otra terminal |
+| Fedora | `sudo dnf install pipx` |
+| Debian, Ubuntu | `sudo apt install pipx` y `pipx ensurepath`, y abre otra terminal |
+
+</details>
+
+Para actualizar, `pipx upgrade keycap-gambit`. Para quitarlo, `pipx uninstall keycap-gambit`.
 
 ¿Sin `pipx`? Clona y juega directamente:
 
 ```bash
 git clone https://github.com/JoelDin/keycap-gambit
 cd keycap-gambit
-python3 -m keycap_gambit
-```
-
-En **Windows** (PowerShell, mejor en Windows Terminal):
-
-```powershell
-py -m pip install --user pipx
-py -m pipx ensurepath          # y abre una terminal nueva
-pipx install git+https://github.com/JoelDin/keycap-gambit
-keycap-gambit
+python3 -m keycap_gambit        # Windows: pip install windows-curses, y luego py -m keycap_gambit
 ```
 
 > Necesitas Python 3.9+ y una terminal de al menos **80×24** (mejor 100×30).
-> En Windows, la única dependencia (`windows-curses`) se instala sola. Para actualizar: `pipx upgrade keycap-gambit`.
+> En Windows se ve mejor en [Windows Terminal](https://aka.ms/terminal), y la única dependencia (`windows-curses`) se instala sola.
 
 ### Un menú, cuatro cosas que hacer
 

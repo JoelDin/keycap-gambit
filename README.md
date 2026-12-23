@@ -16,8 +16,11 @@
 <img src="docs/demo.gif" alt="Typing a hand in Keycap Gambit: every correct word scores chips, speed multiplies everything" width="800">
 
 ```bash
-pipx install git+https://github.com/JoelDin/keycap-gambit && keycap-gambit
+pipx install https://github.com/JoelDin/keycap-gambit/archive/refs/heads/main.zip
+keycap-gambit
 ```
+
+<sub>On Windows, <a href="#-play-in-30-seconds">use this line</a>.</sub>
 
 [Play now](#-play-in-30-seconds) · [How to play](#-how-to-play) · [Learn to type](#-learn-to-type) · [My keyboard](#%EF%B8%8F-my-keyboard) · [Content](#-content) · [Leer en español](README.es.md)
 
@@ -70,23 +73,34 @@ build the mechanical keyboard of your dreams, which then **sounds like real swit
 
 ## 🚀 Play in 30 seconds
 
-**Linux / macOS**
+With [pipx](https://pipx.pypa.io), on macOS and Linux:
 
 ```bash
-pipx install git+https://github.com/JoelDin/keycap-gambit
+pipx install https://github.com/JoelDin/keycap-gambit/archive/refs/heads/main.zip
 keycap-gambit
 ```
 
-**Windows** (PowerShell, best in [Windows Terminal](https://aka.ms/terminal))
+On **Windows**, use this line to install instead. It runs the game on Python 3.14, and downloads it if you
+don't have it, because one of the libraries is not ready for Python 3.15 on Windows yet:
 
 ```powershell
-py -m pip install --user pipx
-py -m pipx ensurepath          # then open a new terminal
-pipx install git+https://github.com/JoelDin/keycap-gambit
+pipx install --python 3.14 --fetch-python missing https://github.com/JoelDin/keycap-gambit/archive/refs/heads/main.zip
 keycap-gambit
 ```
 
-On Windows the only dependency, [`windows-curses`](https://pypi.org/project/windows-curses/), is
+<details>
+<summary><b>I don't have pipx yet</b></summary>
+
+| System | Commands |
+|---|---|
+| Windows | Install [Python](https://www.python.org/downloads/), then `py -m pip install --user pipx` and `py -m pipx ensurepath`, and open a new terminal |
+| macOS | `brew install pipx` and `pipx ensurepath`, and open a new terminal |
+| Fedora | `sudo dnf install pipx` |
+| Debian, Ubuntu | `sudo apt install pipx` and `pipx ensurepath`, and open a new terminal |
+
+</details>
+
+On Windows it looks best in [Windows Terminal](https://aka.ms/terminal), and the only dependency, [`windows-curses`](https://pypi.org/project/windows-curses/), is
 installed for you.
 
 **Without pipx**, clone it and play straight away:
@@ -97,7 +111,7 @@ cd keycap-gambit
 python3 -m keycap_gambit        # Windows: pip install windows-curses, then py -m keycap_gambit
 ```
 
-**Updating:** `pipx upgrade keycap-gambit`.
+**Updating:** `pipx upgrade keycap-gambit`. **Removing it:** `pipx uninstall keycap-gambit`.
 
 > You need Python 3.9+ and a terminal of at least **80×24** (100×30 or bigger looks best).
 > The game starts in your system's language; change it with `--lang en|es|pt|fr|gl` or in **Options**.
